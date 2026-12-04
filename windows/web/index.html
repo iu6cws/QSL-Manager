@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>QSL Manager</title>
+<link rel="icon" href="icon.png">
+<style>
+:root{
+  --bg:#1b1d22; --panel:#22252b; --panel2:#2a2e35; --line:#353a42; --text:#e9eaee; --muted:#9aa0aa; --faint:#6b717c;
+  --navy:#1F3A5F; --accent:#8B1E1E; --call:#FF6F61; --utc:#FF8A80;
+  --sync:#2F80ED; --select:#27AE60; --lookup:#00A3A3; --email:#F2994A; --print:#9B51E0; --mark:#5B6CFF; --auto:#21C262; --gear:#8E8E93;
+  --f-pending:#F2994A; --f-noEmail:#EB5757; --f-sentEmail:#2F80ED; --f-sentPrint:#9B51E0; --f-sentQRZ:#27AE60; --f-ignored:#8E8E93; --f-all:#00A3A3;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.35 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+button{font:inherit;color:inherit}
+#app{display:grid;grid-template-columns:250px 1fr;height:100vh}
+/* sidebar */
+#side{background:linear-gradient(180deg,#24262d,#1d1f24);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{display:flex;gap:10px;align-items:center;padding:16px 14px 14px}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--navy));display:grid;place-items:center;box-shadow:0 2px 10px color-mix(in srgb,var(--accent) 50%,transparent)}
+.brand b{font-size:15px;display:block}
+.brand .mc{font:600 12px Consolas,monospace;color:var(--call)}
+#filters{flex:1;overflow:auto;padding:0 10px}
+.frow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:9px;cursor:pointer;margin-bottom:4px;position:relative;transition:background .15s}
+.frow:hover{background:rgba(255,255,255,.05)}
+.frow .ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.frow .lb{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow .ct{font:700 11px system-ui;padding:1px 8px;border-radius:20px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);font-variant-numeric:tabular-nums}
+.frow.on{background:color-mix(in srgb,var(--c) 18%,transparent)}
+.frow.on .lb{font-weight:600}
+.frow.on .ic,.frow.on .ct{background:var(--c);color:#fff}
+.frow.on::before{content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--c)}
+.autobox{margin:10px 12px 0;padding:10px;border-radius:10px;display:flex;gap:9px;align-items:center;cursor:pointer;border:1px solid color-mix(in srgb,var(--c) 35%,transparent);background:color-mix(in srgb,var(--c) 14%,transparent);--c:#8E8E93}
+.autobox.on{--c:var(--auto)}
+.led{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.autobox.on .led{box-shadow:0 0 8px var(--c)}
+.autobox small{display:block;color:var(--muted);font-size:10.5px}
+.sign{text-align:center;font-size:10.5px;color:var(--muted);padding:8px 0 4px}
+.sign b{color:var(--call)}
+.sign .sp{color:#D97757}
+.quit{margin:4px 12px 12px;padding:6px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.quit:hover{color:#fff;border-color:#EB5757;background:rgba(235,87,87,.15)}
+/* main */
+#main{display:flex;flex-direction:column;min-width:0;min-height:0}
+#bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--navy) 35%,transparent),color-mix(in srgb,var(--accent) 22%,transparent))}
+.pill{--c:var(--sync);display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;border:1px solid color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);font-weight:600;font-size:12px;cursor:pointer;white-space:nowrap;transition:all .15s;position:relative}
+.pill:hover{background:color-mix(in srgb,var(--c) 26%,transparent)}
+.pill.icon{padding:6px 9px}
+.pill.on{background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 75%,#000));color:#fff;box-shadow:0 0 12px color-mix(in srgb,var(--c) 60%,transparent);border-color:var(--c)}
+.pill:disabled{opacity:.38;cursor:default}
+.pill svg{width:14px;height:14px;flex:none}
+.spin svg{animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.grow{flex:1}
+.search{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.search input{background:none;border:0;outline:0;color:var(--text);width:140px;font:inherit}
+.pop{position:absolute;top:calc(100% + 8px);left:0;z-index:20;background:#2b2f36;border:1px solid var(--line);border-radius:10px;padding:6px;min-width:260px;box-shadow:0 10px 30px rgba(0,0,0,.5);display:none}
+.pop.open{display:block}
+.mi{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:7px;cursor:pointer;color:var(--text);font-weight:400}
+.mi:hover{background:color-mix(in srgb,var(--c) 18%,transparent)}
+.mi svg{color:var(--c)}
+.mi.dis{opacity:.4;pointer-events:none}
+.sep{height:1px;background:var(--line);margin:5px 2px}
+#body{flex:1;display:grid;grid-template-columns:1fr 420px;min-height:0}
+#tablewrap{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:170px 110px 92px 58px 66px 62px 48px minmax(110px,1fr) minmax(150px,1.2fr);align-items:center}
+#thead{padding:0 8px;height:32px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;background:var(--panel)}
+#thead>div{padding:0 6px}
+#scroll{flex:1;overflow:auto;position:relative}
+#spacer{position:relative}
+.row{position:absolute;left:0;right:0;height:30px;padding:0 8px;cursor:default}
+.row>div{padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row:nth-child(odd){background:rgba(255,255,255,.025)}
+.row:hover{background:rgba(255,255,255,.05)}
+.row.sel{background:#1e5bd6!important;color:#fff}
+.call{font:700 13px Consolas,"Cascadia Mono",monospace;color:var(--call)}
+.row.sel .call,.row.sel .utc{color:#fff}
+.utc{color:var(--utc);font-variant-numeric:tabular-nums}
+.chip{--c:#888;display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:20px;font-size:11px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
+.chip svg{width:10px;height:10px}
+.seal{color:var(--select);margin-left:4px;vertical-align:middle}
+.mail{color:var(--sync)}
+.none{color:var(--f-noEmail)}
+#status{display:flex;align-items:center;gap:10px;padding:7px 12px;border-top:1px solid var(--line);background:var(--panel);color:var(--muted)}
+#right{display:flex;flex-direction:column;padding:12px;gap:10px;min-height:0;background:var(--panel)}
+.hd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.seg{margin-left:auto;display:flex;background:rgba(255,255,255,.07);border-radius:7px;padding:2px}
+.seg button{border:0;background:none;padding:3px 14px;border-radius:5px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:#5b6270;color:#fff}
+#preview{width:100%;aspect-ratio:700/450;border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.45);background:#2b2f36 center/cover no-repeat;display:grid;place-items:center;color:var(--muted);text-align:center;font-size:12.5px;border:1px dashed transparent}
+#preview.empty{border-color:rgba(255,255,255,.15);background:linear-gradient(135deg,color-mix(in srgb,var(--navy) 30%,transparent),color-mix(in srgb,var(--accent) 18%,transparent));box-shadow:none}
+#log{flex:1;overflow:auto;min-height:0}
+.le{display:flex;gap:8px;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.05)}
+.le svg{flex:none;width:15px;height:15px;margin-top:1px}
+.le small{display:block;color:var(--faint);font-size:10.5px}
+.le .tx{font-size:12px;user-select:text}
+.le.err .tx{color:#ff6b6b}
+.link{background:none;border:0;color:var(--muted);cursor:pointer;font-size:11px;margin-left:auto}
+.link:hover{color:#fff}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.open{display:flex}
+.dlg{background:#262a31;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);width:min(860px,94vw);max-height:92vh;display:flex;flex-direction:column}
+.dlg.small{width:440px;padding:20px}
+.dlg.small h3{margin:0 0 8px}
+.dlg.small p{color:var(--muted);margin:0 0 16px}
+.tabs{display:flex;gap:4px;justify-content:center;padding:12px;border-bottom:1px solid var(--line)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 14px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:11.5px}
+.tab svg{width:20px;height:20px}
+.tab.on{background:rgba(47,128,237,.18);color:#5fa2ff}
+.pane{display:none;padding:16px 20px;overflow:auto}
+.pane.on{display:block}
+.form{display:grid;grid-template-columns:220px 1fr;gap:9px 14px;align-items:center}
+.form label{color:var(--muted);text-align:right}
+.form .full{grid-column:1/-1}
+.help{grid-column:2;color:var(--faint);font-size:11.5px;margin-top:-4px}
+input[type=text],input[type=password],input[type=number],input[type=date],select,textarea{width:100%;background:#1c1f24;border:1px solid #3a3f48;border-radius:7px;color:var(--text);padding:6px 9px;font:inherit;outline:0}
+input:focus,select:focus,textarea:focus{border-color:#4a8cf0}
+textarea{min-height:150px;font-family:Consolas,monospace;font-size:12px;user-select:text}
+.chk{display:flex;gap:8px;align-items:center;grid-column:2}
+.btns{display:flex;gap:8px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--line)}
+.btn{padding:7px 16px;border-radius:8px;border:1px solid #444b55;background:#353a43;cursor:pointer}
+.btn.pri{background:#2F80ED;border-color:#2F80ED;color:#fff}
+.btn:hover{filter:brightness(1.12)}
+.cardprev{display:flex;gap:10px;margin-top:10px}
+.cardprev img{width:50%;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.lastlog{grid-column:2;font-size:11.5px;color:var(--muted)}
+.lastlog.err{color:#ff6b6b}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#454b55;border-radius:6px;border:2px solid transparent;background-clip:padding-box}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="brand">
+      <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Zm2.2-.3 6.8 5.2 6.8-5.2H5.2Z"/></svg></div>
+      <div><b>QSL Manager</b><span class="mc" id="mycall">IU6CWS</span></div>
+    </div>
+    <div id="filters"></div>
+    <div class="autobox" id="autobox"><span class="led"></span><div><span id="autotxt"></span><small id="autonext"></small></div></div>
+    <div class="sign"><span class="sp">✦</span> Made with AI Claude by <b>IU6CWS</b></div>
+    <button class="quit" id="quit"></button>
+  </aside>
+  <main id="main">
+    <div id="bar">
+      <button class="pill" id="bSync" style="--c:var(--sync)"></button>
+      <button class="pill icon" id="bSel" style="--c:var(--select)"></button>
+      <button class="pill icon" id="bLook" style="--c:var(--lookup)"></button>
+      <button class="pill" id="bSend" style="--c:var(--email)"></button>
+      <div style="position:relative"><button class="pill" id="bPrint" style="--c:var(--print)"></button><div class="pop" id="popPrint"></div></div>
+      <div style="position:relative"><button class="pill" id="bMark" style="--c:var(--mark)"></button><div class="pop" id="popMark"></div></div>
+      <div class="grow"></div>
+      <div class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9aa0aa" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q"></div>
+      <button class="pill" id="bAuto" style="--c:var(--auto)"></button>
+      <button class="pill icon" id="bSet" style="--c:var(--gear)"></button>
+    </div>
+    <div id="body">
+      <div id="tablewrap">
+        <div id="thead" class="cols"></div>
+        <div id="scroll"><div id="spacer"></div></div>
+        <div id="status"></div>
+      </div>
+      <div id="right">
+        <div class="hd" style="color:var(--call)"><span id="pvTitle"></span>
+          <div class="seg" id="seg"><button data-s="back" class="on"></button><button data-s="front"></button></div></div>
+        <div id="preview" class="empty"></div>
+        <div id="pvMail"></div>
+        <div class="hd" style="color:var(--lookup);margin-top:4px"><span id="logTitle"></span><button class="link" id="clearLog"></button></div>
+        <div id="log"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal" id="mSet"><div class="dlg">
+  <div class="tabs" id="tabs"></div>
+  <div style="overflow:auto;flex:1" id="panes"></div>
+  <div class="btns"><button class="btn" id="setCancel"></button><button class="btn pri" id="setSave"></button></div>
+</div></div>
+
+<div class="modal" id="mConfirm"><div class="dlg small">
+  <h3 id="cTitle"></h3><p id="cText"></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="cNo"></button><button class="btn pri" id="cYes"></button></div>
+</div></div>
+
+<input type="file" id="frontFile" accept="image/*" style="display:none">
+
+<script>
+"use strict";
+const I = {
+ it:{pending:"Da inviare",noEmail:"Senza email",sentEmail:"Inviate via email",sentPrint:"Stampate / già inviate",sentQRZ:"Già inviate (QRZ)",ignored:"Ignorate",all:"Tutti i QSO",
+  sync:"Sincronizza QRZ",selPending:"Seleziona tutte da inviare",lookup:"Cerca email",send:"Invia email",print:"Stampa",mark:"Segna come inviata",auto:"Automatico",settings:"Impostazioni",search:"Cerca nominativo",
+  pA4:"Stampa – foglio A4 (3 QSL)",pCard:"Stampa – formato 14×9 cm",pdfA4:"Salva PDF – A4",pdfCard:"Salva PDF – 14×9",zip:"Salva immagini (ZIP)",
+  mEmail:"Inviata via email",mPrint:"Inviata stampata / buro",mPending:"Segna da inviare",mIgnore:"Ignora",mOld:"Segna come inviate tutte fino a ieri…",
+  cStatus:"Stato",cCall:"Nominativo",cDate:"Data",cUtc:"UTC",cBand:"Banda",cMode:"Modo",cRst:"RST",cName:"Nome",cEmail:"Email",
+  sPending:"Da inviare",sEmail:"Email",sPrint:"Stampata",sManual:"Inviata",sQrz:"QRZ: inviata",sIgnored:"Ignorata",confirmed:"Confermato",
+  qso:"QSO",selected:"selezionati",lastSync:"Ultima sincronizzazione",never:"mai",autoOn:"Automatico attivo – ogni %d min",autoOff:"Modalità manuale",next:"Prossimo ciclo",
+  preview:"Anteprima QSL",back:"Retro",front:"Fronte",noPrev:"Seleziona uno o più QSO per vedere l'anteprima",activity:"Registro attività",clearLog:"Pulisci registro",quit:"Esci da QSL Manager",
+  confirmSend:"Inviare %d QSL via email?",confirmSendTx:"Ogni stazione riceve un'email con il fronte e il retro della QSL.",sendBtn:"Invia",cancel:"Annulla",
+  confirmOld:"Segnare come inviate %d QSL fino a ieri?",confirmOldTx:"Restano “da inviare” solo i QSO di oggi e quelli nuovi.",markBtn:"Segna come inviate",
+  confirmQuit:"Uscire da QSL Manager?",confirmQuitTx:"Con l'invio automatico attivo, chiudere solo la finestra lascia l'app al lavoro in background. “Esci” la ferma del tutto.",quitBtn:"Esci",
+  tGeneral:"Generale",tQrz:"QRZ.com",tCard:"Cartolina QSL",tMail:"Email",tAuto:"Automatico",save:"Salva",
+  lang:"Lingua interfaccia",honor:"Considera inviate le QSL già segnate “inviate” nel logbook QRZ",
+  apiKey:"API key del logbook QRZ",apiHelp:"La trovi su logbook.qrz.com → Settings → API Access Key.",keep:"(salvata – lascia vuoto per non cambiarla)",
+  xmlUser:"Utente QRZ (ricerca email)",xmlPass:"Password QRZ",xmlHelp:"La ricerca dell'email usa il servizio XML di QRZ (serve l'abbonamento XML).",
+  writeBack:"Dopo l'invio aggiorna il logbook QRZ (QSL_SENT = Y)",testQrz:"Prova connessione",
+  useFront:"Allega e stampa il fronte (illustrazione)",frontImg:"Immagine del fronte",choose:"Scegli…",reset:"Ripristina originale",
+  myCall:"Nominativo",opName:"Nome operatore",header:"Intestazione",qth:"QTH",loc:"Locatore / altitudine",zones:"Zone",station:"Stazione",ant:"Antenne",footer:"Firma (73 de…)",slogan:"Motto",tagline:"Riga in basso",accent:"Colore nominativo",
+  fromName:"Nome mittente",fromEmail:"Email mittente",smtpHost:"Server SMTP",smtpPort:"Porta",smtpSec:"Sicurezza",smtpUser:"Utente SMTP",smtpPass:"Password SMTP",
+  smtpHelp:"Gmail: smtp.gmail.com, porta 465 SSL, con una “password per le app” di 16 lettere.",testMail:"Invia email di prova a me stesso",subject:"Oggetto",body:"Testo del messaggio",ph:"Segnaposto: {CALL} {NAME} {MYCALL} {OPNAME} {QSOS}",
+  autoMode:"Invio automatico attivo",autoHelp:"In automatico l'app sincronizza QRZ, cerca l'email e spedisce la QSL ai nuovi QSO. Con la finestra chiusa continua a lavorare in background.",
+  interval:"Intervallo (minuti)",since:"Solo QSO a partire dal",autoMax:"Massimo email per ciclo",needSmtp:"Configura prima l'SMTP nella scheda Email."},
+ en:{pending:"To send",noEmail:"No e-mail",sentEmail:"Sent by e-mail",sentPrint:"Printed / already sent",sentQRZ:"Already sent (QRZ)",ignored:"Ignored",all:"All QSOs",
+  sync:"Sync QRZ",selPending:"Select all to send",lookup:"Find e-mail",send:"Send e-mail",print:"Print",mark:"Mark as sent",auto:"Automatic",settings:"Settings",search:"Search callsign",
+  pA4:"Print – A4 sheet (3 QSLs)",pCard:"Print – 14×9 cm card",pdfA4:"Save PDF – A4",pdfCard:"Save PDF – 14×9",zip:"Save images (ZIP)",
+  mEmail:"Sent by e-mail",mPrint:"Sent printed / bureau",mPending:"Mark as to send",mIgnore:"Ignore",mOld:"Mark all up to yesterday as sent…",
+  cStatus:"Status",cCall:"Callsign",cDate:"Date",cUtc:"UTC",cBand:"Band",cMode:"Mode",cRst:"RST",cName:"Name",cEmail:"E-mail",
+  sPending:"To send",sEmail:"E-mail",sPrint:"Printed",sManual:"Sent",sQrz:"QRZ: sent",sIgnored:"Ignored",confirmed:"Confirmed",
+  qso:"QSOs",selected:"selected",lastSync:"Last sync",never:"never",autoOn:"Automatic on – every %d min",autoOff:"Manual mode",next:"Next cycle",
+  preview:"QSL preview",back:"Back",front:"Front",noPrev:"Select one or more QSOs to preview",activity:"Activity log",clearLog:"Clear log",quit:"Quit QSL Manager",
+  confirmSend:"Send %d QSLs by e-mail?",confirmSendTx:"Each station receives an e-mail with the front and the back of the QSL.",sendBtn:"Send",cancel:"Cancel",
+  confirmOld:"Mark %d QSLs up to yesterday as sent?",confirmOldTx:"Only today's and new QSOs stay “to send”.",markBtn:"Mark as sent",
+  confirmQuit:"Quit QSL Manager?",confirmQuitTx:"With automatic sending on, closing only the window keeps the app working in the background. “Quit” stops it completely.",quitBtn:"Quit",
+  tGeneral:"General",tQrz:"QRZ.com",tCard:"QSL card",tMail:"E-mail",tAuto:"Automatic",save:"Save",
+  lang:"Interface language",honor:"Treat QSLs already marked “sent” in the QRZ logbook as sent",
+  apiKey:"QRZ logbook API key",apiHelp:"Find it at logbook.qrz.com → Settings → API Access Key.",keep:"(saved – leave empty to keep it)",
+  xmlUser:"QRZ username (e-mail lookup)",xmlPass:"QRZ password",xmlHelp:"E-mail lookup uses the QRZ XML service (an XML subscription is needed).",
+  writeBack:"After sending, update the QRZ logbook (QSL_SENT = Y)",testQrz:"Test connection",
+  useFront:"Attach and print the front (illustration)",frontImg:"Front image",choose:"Choose…",reset:"Restore original",
+  myCall:"Callsign",opName:"Operator name",header:"Header",qth:"QTH",loc:"Locator / altitude",zones:"Zones",station:"Station",ant:"Antennas",footer:"Signature (73 de…)",slogan:"Motto",tagline:"Bottom line",accent:"Callsign colour",
+  fromName:"Sender name",fromEmail:"Sender e-mail",smtpHost:"SMTP server",smtpPort:"Port",smtpSec:"Security",smtpUser:"SMTP user",smtpPass:"SMTP password",
+  smtpHelp:"Gmail: smtp.gmail.com, port 465 SSL, with a 16-letter “app password”.",testMail:"Send test e-mail to myself",subject:"Subject",body:"Message text",ph:"Placeholders: {CALL} {NAME} {MYCALL} {OPNAME} {QSOS}",
+  autoMode:"Automatic sending on",autoHelp:"In automatic mode the app syncs QRZ, looks up the e-mail and sends the QSL to new QSOs. With the window closed it keeps working in the background.",
+  interval:"Interval (minutes)",since:"Only QSOs from",autoMax:"Maximum e-mails per cycle",needSmtp:"Set up SMTP in the E-mail tab first."}
+};
+let lang="it"; const t=k=>(I[lang]&&I[lang][k])||I.it[k]||k;
+const fmt=(s,...a)=>{let i=0;return s.replace(/%[ds]/g,()=>a[i++])};
+const $=id=>document.getElementById(id);
+const ic={
+ sync:'<path d="M20 11a8 8 0 0 0-14.3-4.9M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9M20 20v-4h-4"/>',
+ check:'<path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+ print:'<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/>',
+ ok:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+ bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1A2 2 0 1 1 4.3 17l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1A2 2 0 1 1 7 4.3l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1A2 2 0 1 1 19.7 7l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+ tray:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',
+ mailx:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/><path d="m15 16 4 4m0-4-4 4"/>',
+ mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/>',
+ seal:'<path d="M12 2l2.4 2.1 3.2-.3.9 3.1 2.9 1.4-1 3.1 1 3.1-2.9 1.4-.9 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.9-3.1-2.9-1.4 1-3.1-1-3.1 2.9-1.4.9-3.1 3.2.3z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+ nosign:'<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ err:'<path d="M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9z"/><path d="M12 8v5M12 16h.01"/>',
+ cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>',
+ doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/>',
+ img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+ card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+ ant:'<path d="M12 12v10M8 22h8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7"/><circle cx="12" cy="12" r="1.5"/>'
+};
+const svg=(n,sw=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ic[n]}</svg>`;
+const FIL=[["pending","tray"],["noEmail","mailx"],["sentEmail","mail"],["sentPrint","print"],["sentQRZ","seal"],["ignored","nosign"],["all","list"]];
+const ST={pending:["sPending","--f-pending","clock"],email:["sEmail","--f-sentEmail","mail"],print:["sPrint","--f-sentPrint","print"],manual:["sManual","--f-sentPrint","ok"],qrz:["sQrz","--f-sentQRZ","seal"],ignored:["sIgnored","--f-ignored","nosign"]};
+const BAND={"160m":"#8D6E63","80m":"#E53935","60m":"#EC407A","40m":"#7E57C2","30m":"#26A69A","20m":"#1E88E5","17m":"#00ACC1","15m":"#43A047","12m":"#7CB342","10m":"#FB8C00","6m":"#FDD835","2m":"#78909C","70cm":"#78909C"};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+let S={ver:-1,counts:{},log:[]}, filter="pending", rows=[], rowsVer=-1, rowsKey="", sel=new Set(), anchor=-1, side="back", settings=null;
+
+async function api(path,body){
+  const o=body===undefined?{}:{method:"POST",headers:{"X-QSLM":"1","Content-Type":"application/json"},body:JSON.stringify(body)};
+  const r=await fetch(path,o); if(!r.ok) throw new Error(await r.text()); return r.json();
+}
+const act=(action,extra={})=>api("/api/action",Object.assign({action,ids:[...sel]},extra));
+
+function confirmBox(title,text,yes){
+  return new Promise(res=>{
+    $("cTitle").textContent=title; $("cText").textContent=text; $("cYes").textContent=yes; $("cNo").textContent=t("cancel");
+    $("mConfirm").classList.add("open");
+    const done=v=>{$("mConfirm").classList.remove("open");$("cYes").onclick=$("cNo").onclick=null;res(v)};
+    $("cYes").onclick=()=>done(true); $("cNo").onclick=()=>done(false);
+  });
+}
+
+/* ---------- static texts ---------- */
+function texts(){
+  document.documentElement.lang=lang;
+  $("bSync").innerHTML=svg("sync")+`<span>${t("sync")}</span>`;
+  $("bSel").innerHTML=svg("check"); $("bSel").title=t("selPending");
+  $("bLook").innerHTML=svg("user"); $("bLook").title=t("lookup");
+  $("bSend").innerHTML=svg("send")+`<span>${t("send")}</span>`;
+  $("bPrint").innerHTML=svg("print")+`<span>${t("print")}</span>`;
+  $("bMark").innerHTML=svg("ok")+`<span>${t("mark")}</span>`;
+  $("bAuto").innerHTML=svg("bolt")+`<span>${t("auto")}</span>`;
+  $("bSet").innerHTML=svg("gear"); $("bSet").title=t("settings");
+  $("q").placeholder=t("search");
+  $("popPrint").innerHTML=[["pA4","doc","print",()=>doPrint("a4")],["pCard","card","print",()=>doPrint("card")],null,
+    ["pdfA4","doc","sync",()=>dl("/api/pdf","a4")],["pdfCard","doc","sync",()=>dl("/api/pdf","card")],["zip","img","lookup",()=>dl("/api/images.zip")]]
+    .map((m,i)=>m?`<div class="mi" data-i="${i}" style="--c:var(--${m[2]})">${svg(m[1])}${t(m[0])}</div>`:'<div class="sep"></div>').join("");
+  $("popMark").innerHTML=[["mEmail","mail","f-sentEmail"],["mPrint","print","f-sentPrint"],["mPending","clock","f-pending"],["mIgnore","nosign","f-ignored"],null,["mOld","cal","select"]]
+    .map((m,i)=>m?`<div class="mi ${i<4?'needsel':''}" data-i="${i}" style="--c:var(--${m[2]})">${svg(m[1])}${t(m[0])}</div>`:'<div class="sep"></div>').join("");
+  $("thead").innerHTML=["cStatus","cCall","cDate","cUtc","cBand","cMode","cRst","cName","cEmail"].map(k=>`<div>${t(k)}</div>`).join("");
+  $("pvTitle").textContent=t("preview"); $("logTitle").textContent=t("activity"); $("clearLog").textContent=t("clearLog");
+  $("seg").children[0].textContent=t("back"); $("seg").children[1].textContent=t("front");
+  $("quit").textContent=t("quit");
+  renderSide(); renderRows(); renderLog(true); updatePreview();
+}
+
+/* ---------- sidebar ---------- */
+function renderSide(){
+  $("filters").innerHTML=FIL.map(([f,i])=>`<div class="frow ${f===filter?'on':''}" data-f="${f}" style="--c:var(--f-${f})"><div class="ic">${svg(i,2.2).replace('<svg','<svg width="14" height="14"')}</div><div class="lb">${t(f)}</div><div class="ct">${S.counts[f]||0}</div></div>`).join("");
+  const on=!!S.auto; $("autobox").classList.toggle("on",on);
+  $("autotxt").textContent=on?fmt(t("autoOn"),S.autoInterval||15):t("autoOff");
+  $("autonext").textContent=on&&S.nextAuto?`${t("next")}: ${new Date(S.nextAuto).toLocaleTimeString(lang,{hour:"2-digit",minute:"2-digit"})}`:"";
+  $("bAuto").classList.toggle("on",on);
+  $("mycall").textContent=S.myCall||"";
+}
+$("filters").onclick=e=>{const r=e.target.closest(".frow"); if(!r)return; filter=r.dataset.f; sel.clear(); anchor=-1; renderSide(); loadRows(true);};
+$("autobox").onclick=$("bAuto").onclick=async()=>{await act("auto",{on:!S.auto}); poll();};
+
+/* ---------- table (virtual) ---------- */
+const RH=30;
+async function loadRows(force){
+  const key=filter+"|"+$("q").value.trim().toUpperCase();
+  if(!force && key===rowsKey && S.ver===rowsVer) return;
+  const r=await fetch(`/api/rows?filter=${filter}&q=${encodeURIComponent($("q").value)}`).then(r=>r.json());
+  rows=r.rows; rowsVer=r.ver; rowsKey=key;
+  const ids=new Set(rows.map(x=>x.id)); for(const id of [...sel]) if(!ids.has(id)) sel.delete(id);
+  if(force) $("scroll").scrollTop=0;
+  renderRows(); updateButtons(); updatePreview();
+}
+function rowHTML(x,i){
+  const st=ST[x.s]||ST.pending;
+  const stx=t(st[0])+(x.sd?" "+x.sd:"");
+  const bc=BAND[x.b]||"#888";
+  const em=x.es===1?`<span class="mail">✉ ${esc(x.e)}</span>`:x.es===2?'<span class="none">—</span>':'<span style="color:var(--faint)">?</span>';
+  return `<div class="row cols ${sel.has(x.id)?'sel':''}" data-i="${i}" style="top:${i*RH}px">
+   <div><span class="chip" style="--c:var(${st[1]})">${svg(st[2],2.6)}${esc(stx)}</span>${x.k?`<span class="seal" title="${t("confirmed")}">${svg("seal").replace('<svg','<svg width="14" height="14"')}</span>`:''}</div>
+   <div class="call">${esc(x.c)}</div><div>${esc(x.d)}</div><div class="utc">${esc(x.t)}</div>
+   <div>${x.b?`<span class="chip" style="--c:${bc}">${esc(x.b)}</span>`:''}</div><div>${esc(x.m)}</div><div>${esc(x.r)}</div>
+   <div title="${esc(x.n)}">${esc(x.n)}</div><div title="${esc(x.e)}">${em}</div></div>`;
+}
+function renderRows(){
+  const sc=$("scroll"), sp=$("spacer");
+  sp.style.height=(rows.length*RH)+"px";
+  const first=Math.max(0,Math.floor(sc.scrollTop/RH)-10), last=Math.min(rows.length,first+Math.ceil(sc.clientHeight/RH)+20);
+  let h=""; for(let i=first;i<last;i++) h+=rowHTML(rows[i],i);
+  sp.innerHTML=h; renderStatus();
+}
+$("scroll").onscroll=()=>renderRows();
+window.onresize=()=>renderRows();
+$("spacer").onmousedown=e=>{
+  const r=e.target.closest(".row"); if(!r)return; const i=+r.dataset.i, id=rows[i].id;
+  if(e.shiftKey && anchor>=0){ if(!e.ctrlKey) sel.clear(); const [a,b]=[Math.min(anchor,i),Math.max(anchor,i)]; for(let k=a;k<=b;k++) sel.add(rows[k].id); }
+  else if(e.ctrlKey||e.metaKey){ sel.has(id)?sel.delete(id):sel.add(id); anchor=i; }
+  else { sel.clear(); sel.add(id); anchor=i; }
+  renderRows(); updateButtons(); updatePreview();
+};
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||$("mSet").classList.contains("open"))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="a"){e.preventDefault(); rows.forEach(x=>sel.add(x.id)); renderRows(); updateButtons(); updatePreview();}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="r"){e.preventDefault(); $("bSync").click();}
+  if(e.key==="Escape"){ closePops(); }
+});
+function renderStatus(){
+  const ls=S.lastSync?new Date(S.lastSync).toLocaleString(lang,{dateStyle:"short",timeStyle:"short"}):t("never");
+  const fc=`var(--f-${filter})`;
+  $("status").innerHTML=(S.busy?`<span class="spin" style="color:var(--sync);display:inline-flex">${svg("sync").replace('<svg','<svg width="14" height="14"')}</span><span style="color:var(--sync)">${esc(S.progress||"…")}</span>`
+     :`<span class="chip" style="--c:${fc}">${rows.length} ${t("qso")}</span>`)
+   +(sel.size?`<span class="chip" style="--c:var(--mark)">✓ ${sel.size} ${t("selected")}</span>`:"")
+   +`<span class="grow"></span>${svg("sync").replace('<svg','<svg width="13" height="13"')}<span>${t("lastSync")}: ${ls}</span>`;
+}
+function updateButtons(){
+  const none=sel.size===0;
+  $("bLook").disabled=none||S.busy; $("bSend").disabled=none||S.busy; $("bPrint").disabled=none;
+  $("bSync").classList.toggle("on",!!S.busy); $("bSync").classList.toggle("spin",!!S.busy);
+  document.querySelectorAll("#popMark .needsel").forEach(m=>m.classList.toggle("dis",none));
+}
+
+/* ---------- actions ---------- */
+$("bSync").onclick=async()=>{ if(!S.busy){ await act("sync"); poll(); } };
+$("bSel").onclick=async()=>{ if(filter!=="pending"&&filter!=="all"){filter="pending"; renderSide(); await loadRows(true);} rows.forEach(x=>{ if(filter==="all"? x.s==="pending":true) sel.add(x.id)}); renderRows(); updateButtons(); updatePreview(); };
+$("bLook").onclick=async()=>{ await act("lookup",{force:true}); poll(); };
+$("bSend").onclick=async()=>{
+  const calls=new Set(rows.filter(x=>sel.has(x.id)).map(x=>x.c));
+  if(!S.smtpOK){ openSettings("mail"); return; }
+  if(await confirmBox(fmt(t("confirmSend"),calls.size),t("confirmSendTx"),t("sendBtn"))){ await act("send"); poll(); }
+};
+function closePops(){ document.querySelectorAll(".pop").forEach(p=>p.classList.remove("open")); $("bPrint").classList.remove("on"); $("bMark").classList.remove("on"); }
+$("bPrint").onclick=e=>{ e.stopPropagation(); const o=!$("popPrint").classList.contains("open"); closePops(); $("popPrint").classList.toggle("open",o); $("bPrint").classList.toggle("on",o); };
+$("bMark").onclick=e=>{ e.stopPropagation(); const o=!$("popMark").classList.contains("open"); closePops(); $("popMark").classList.toggle("open",o); $("bMark").classList.toggle("on",o); };
+document.addEventListener("click",e=>{ if(!e.target.closest(".pop")) closePops(); });
+async function doPrint(layout){ await act("print",{layout}); poll(); }
+function dl(path,layout){ const a=document.createElement("a"); a.href=`${path}?ids=${encodeURIComponent([...sel].join(","))}${layout?"&layout="+layout:""}`; a.download=""; document.body.appendChild(a); a.click(); a.remove(); }
+$("popPrint").onclick=e=>{ const m=e.target.closest(".mi"); if(!m)return; closePops();
+  const f=[()=>doPrint("a4"),()=>doPrint("card"),null,()=>dl("/api/pdf","a4"),()=>dl("/api/pdf","card"),()=>dl("/api/images.zip")][+m.dataset.i]; f&&f(); };
+$("popMark").onclick=async e=>{ const m=e.target.closest(".mi"); if(!m)return; closePops(); const i=+m.dataset.i;
+  if(i<3) await act("mark",{method:["email","print",""][i]});
+  else if(i===3) await act("ignore");
+  else if(i===5){ const c=(await act("markOldCount")).count; if(c && await confirmBox(fmt(t("confirmOld"),c),t("confirmOldTx"),t("markBtn"))){ await act("markOld"); sel.clear(); } }
+  poll(true);
+};
+$("q").oninput=()=>{ clearTimeout(window._qt); window._qt=setTimeout(()=>loadRows(true),200); };
+$("clearLog").onclick=async()=>{ await act("clearLog"); poll(); };
+$("quit").onclick=async()=>{ if(await confirmBox(t("confirmQuit"),t("confirmQuitTx"),t("quitBtn"))){ await act("quit"); setTimeout(()=>window.close(),400); document.body.innerHTML='<div style="display:grid;place-items:center;height:100vh;color:#9aa0aa">73 de IU6CWS</div>'; } };
+
+/* ---------- preview ---------- */
+$("seg").onclick=e=>{ const b=e.target.closest("button"); if(!b)return; side=b.dataset.s; [...$("seg").children].forEach(x=>x.classList.toggle("on",x===b)); updatePreview(); };
+let pvKey="";
+function updatePreview(){
+  const p=$("preview"); $("seg").style.display=S.useFront===false?"none":"flex";
+  if(side==="front" && S.useFront!==false){ const k="front|"+S.ver; if(pvKey!==k){ pvKey=k; p.className=""; p.textContent=""; p.style.backgroundImage=`url(/api/front.jpg?v=${S.ver})`; } $("pvMail").innerHTML=""; return; }
+  const ids=rows.filter(x=>sel.has(x.id)); if(!ids.length){ pvKey=""; p.className="empty"; p.style.backgroundImage=""; p.innerHTML=`<div>${svg("card").replace('<svg','<svg width="30" height="30" style="color:var(--call)"')}<br>${t("noPrev")}</div>`; $("pvMail").innerHTML=""; return; }
+  const call=ids[0].c, same=ids.filter(x=>x.c===call).map(x=>x.id).slice(0,40);
+  const k=same.join(",")+"|"+S.ver; if(pvKey===k) return; pvKey=k;
+  p.className=""; p.textContent=""; p.style.backgroundImage=`url(/api/card.jpg?ids=${encodeURIComponent(same.join(","))}&v=${S.ver})`;
+  $("pvMail").innerHTML=ids[0].e?`<span class="chip" style="--c:var(--sync)">✉ ${esc(ids[0].e)}</span>`:"";
+}
+
+/* ---------- log ---------- */
+let logLen=-1;
+function renderLog(force){
+  const L=S.log||[]; if(!force && L.length===logLen && (L.at(-1)||{}).t===window._lt) return; logLen=L.length; window._lt=(L.at(-1)||{}).t;
+  $("log").innerHTML=[...L].reverse().map(e=>{
+    const k=e.err?["err","#ff6b6b"]:e.kind==="mail"?["send","var(--email)"]:e.kind==="qrz"?["sync","var(--sync)"]:e.kind==="print"?["print","var(--print)"]:["ok","var(--select)"];
+    return `<div class="le ${e.err?'err':''}"><span style="color:${k[1]}">${svg(k[0])}</span><div><small>${new Date(e.t).toLocaleString(lang,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small><div class="tx">${esc(e.text)}</div></div></div>`;
+  }).join("");
+}
+
+/* ---------- polling ---------- */
+async function poll(forceRows){
+  try{
+    const s=await fetch("/api/status").then(r=>r.json());
+    const langChanged=s.lang!==lang; S=s; lang=s.lang||"it";
+    document.documentElement.style.setProperty("--accent",s.accent||"#8B1E1E");
+    if(langChanged) texts(); else { renderSide(); renderLog(); }
+    await loadRows(!!forceRows && false); if(forceRows) { rowsVer=-1; await loadRows(false); }
+    updateButtons(); renderStatus(); updatePreview();
+  }catch(e){}
+}
+setInterval(poll,1500);
+
+/* ---------- settings ---------- */
+const TABS=[["general","tGeneral","gear"],["qrz","tQrz","ant"],["card","tCard","card"],["mail","tMail","mail"],["auto","tAuto","bolt"]];
+function field(label,id,type="text",extra=""){ return `<label for="${id}">${t(label)}</label><input type="${type}" id="${id}" ${extra}>`; }
+function chk(label,id){ return `<div class="chk"><input type="checkbox" id="${id}"><label for="${id}" style="text-align:left;color:var(--text)">${t(label)}</label></div>`; }
+function help(k){ return `<div class="help">${t(k)}</div>`; }
+function buildSettings(){
+  $("tabs").innerHTML=TABS.map(([k,l,i],n)=>`<div class="tab ${n===0?'on':''}" data-t="${k}">${svg(i)}${t(l)}</div>`).join("");
+  $("panes").innerHTML=`
+  <div class="pane on" data-p="general"><div class="form">
+    <label>${t("lang")}</label><select id="s_language"><option value="it">Italiano</option><option value="en">English</option></select>
+    ${chk("honor","s_honorQRZSent")}
+  </div></div>
+  <div class="pane" data-p="qrz"><div class="form">
+    ${field("apiKey","s_qrzApiKey","password")}${help("apiHelp")}
+    <span></span><div><button class="btn" id="btnTestQrz">${t("testQrz")}</button> <button class="btn" id="btnSync2">${t("sync")}</button></div>
+    <div class="lastlog" id="ll1"></div>
+    ${field("xmlUser","s_qrzUser")}${field("xmlPass","s_qrzPassword","password")}${help("xmlHelp")}
+    ${chk("writeBack","s_writeBackQRZ")}
+  </div></div>
+  <div class="pane" data-p="card"><div class="form">
+    ${chk("useFront","s_useFront")}
+    <label>${t("frontImg")}</label><div><button class="btn" id="btnFront">${t("choose")}</button> <button class="btn" id="btnFrontReset">${t("reset")}</button></div>
+    ${field("myCall","s_myCall")}${field("opName","s_opName")}${field("header","s_headerLine")}${field("footer","s_footer")}
+    ${field("qth","s_qthLine")}${field("loc","s_locatorLine")}${field("zones","s_zonesLine")}
+    ${field("station","s_stationLine")}${field("ant","s_antennaLine")}${field("slogan","s_slogan")}${field("tagline","s_tagline")}
+    <label>${t("accent")}</label><input type="color" id="s_accentHex" style="width:60px;height:30px;padding:0;border:0;background:none">
+    <div class="full cardprev"><img id="prevFront"><img id="prevBack"></div>
+  </div></div>
+  <div class="pane" data-p="mail"><div class="form">
+    ${field("fromName","s_fromName")}${field("fromEmail","s_fromEmail")}${field("smtpHost","s_smtpHost")}
+    ${field("smtpPort","s_smtpPort","number")}
+    <label>${t("smtpSec")}</label><select id="s_smtpSecurity"><option value="ssl">SSL/TLS (465)</option><option value="starttls">STARTTLS (587)</option></select>
+    ${field("smtpUser","s_smtpUser")}${field("smtpPass","s_smtpPassword","password")}${help("smtpHelp")}
+    <span></span><div><button class="btn" id="btnTestMail">${t("testMail")}</button></div>
+    <div class="lastlog" id="ll2"></div>
+    ${field("subject","s_emailSubject")}
+    <label style="align-self:start;margin-top:6px">${t("body")}</label><textarea id="s_emailBody"></textarea>${help("ph")}
+  </div></div>
+  <div class="pane" data-p="auto"><div class="form">
+    ${chk("autoMode","s_autoMode")}${help("autoHelp")}
+    ${field("interval","s_autoInterval","number",'min="5" max="240" step="5"')}
+    ${field("since","s_autoSince","date")}
+    ${field("autoMax","s_autoMax","number",'min="1" max="200"')}
+    <div class="lastlog err" id="needSmtp" style="grid-column:2"></div>
+  </div></div>`;
+  $("tabs").onclick=e=>{ const tb=e.target.closest(".tab"); if(!tb)return; document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===tb)); document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.p===tb.dataset.t)); };
+  $("btnTestQrz").onclick=async()=>{ await saveSettings(false); await act("testQRZ"); };
+  $("btnSync2").onclick=async()=>{ await saveSettings(false); await act("sync"); };
+  $("btnTestMail").onclick=async()=>{ await saveSettings(false); await act("testMail"); };
+  $("btnFront").onclick=()=>$("frontFile").click();
+  $("btnFrontReset").onclick=async()=>{ await fetch("/api/front?reset=1",{method:"POST",headers:{"X-QSLM":"1"}}); refreshCardPrev(); };
+  $("setCancel").textContent=t("cancel"); $("setSave").textContent=t("save");
+}
+$("frontFile").onchange=async()=>{ const f=$("frontFile").files[0]; if(!f)return; await fetch("/api/front",{method:"POST",headers:{"X-QSLM":"1"},body:f}); $("frontFile").value=""; refreshCardPrev(); };
+const SEC=["qrzApiKey","qrzPassword","smtpPassword"];
+async function openSettings(tab){
+  buildSettings();
+  settings=await fetch("/api/settings").then(r=>r.json());
+  document.querySelectorAll("[id^=s_]").forEach(el=>{
+    const k=el.id.slice(2);
+    if(SEC.includes(k)){ el.value=""; const has={qrzApiKey:settings.hasApiKey,qrzPassword:settings.hasQrzPassword,smtpPassword:settings.hasSmtpPassword}[k]; el.placeholder=has?t("keep"):""; return; }
+    if(el.type==="checkbox") el.checked=!!settings[k]; else el.value=settings[k]??"";
+  });
+  $("needSmtp").textContent=(settings.smtpHost&&settings.smtpUser&&settings.hasSmtpPassword&&settings.fromEmail)?"":t("needSmtp");
+  if(tab) $("tabs").querySelector(`[data-t=${tab}]`).click();
+  refreshCardPrev();
+  $("mSet").classList.add("open");
+}
+function refreshCardPrev(){ const v=Date.now(); $("prevFront").src="/api/front.jpg?v="+v; $("prevBack").src="/api/card.jpg?v="+v; }
+async function saveSettings(close=true){
+  const body={};
+  document.querySelectorAll("[id^=s_]").forEach(el=>{
+    const k=el.id.slice(2);
+    if(SEC.includes(k)){ if(el.value!=="") body[k]=el.value; return; }
+    body[k]= el.type==="checkbox"?el.checked : el.type==="number"?(+el.value||0) : el.value;
+  });
+  settings=await api("/api/settings",body);
+  refreshCardPrev();
+  if(close) $("mSet").classList.remove("open");
+  poll(true);
+}
+$("bSet").onclick=()=>openSettings();
+$("setCancel").onclick=()=>$("mSet").classList.remove("open");
+$("setSave").onclick=()=>saveSettings(true);
+setInterval(()=>{ if(!$("mSet").classList.contains("open")) return; const L=S.log||[]; const e=L.at(-1); for(const id of ["ll1","ll2"]){ const x=$(id); if(x&&e){ x.textContent=e.text; x.className="lastlog"+(e.err?" err":""); } } },1000);
+
+texts(); poll(true);
+</script>
+</body>
+</html>

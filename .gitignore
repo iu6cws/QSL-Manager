@@ -1,0 +1,5 @@
+.build/
+build/
+dist/
+*.syso
+.DS_Store

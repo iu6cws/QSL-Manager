@@ -1,0 +1,63 @@
+# QSL Manager — macOS & Windows
+
+**QSL Manager** syncs your **QRZ.com logbook**, builds **two-sided QSL cards** and sends them by **e-mail** or **prints** them, while keeping track of who has already received your QSL and who is still waiting for one — in **manual** or **automatic** mode.
+
+Available as a native **macOS app (Apple Silicon, SwiftUI)** and as a **Windows x64 app** (single `.exe`). Interface in **Italian and English**.
+
+✨ **Made with AI Claude by IU6CWS**
+
+![Windows version](docs/windows-main.png)
+
+| QSL front (your illustration) | QSL back (generated with the QSO data) |
+|---|---|
+| ![front](docs/qsl-front.jpg) | ![back](docs/qsl-back.jpg) |
+
+## Features
+
+- **QRZ.com sync** — downloads the whole logbook with the Logbook API (API key), page by page, and checks the total against what QRZ reports.
+- **QSL status for every QSO** — *to send*, *no e-mail*, *sent by e-mail*, *printed / already sent*, *already sent in QRZ* (`QSL_SENT=Y`), *ignored*.
+- **E-mail lookup** through the QRZ XML service (XML subscription needed), or from the `EMAIL` field of the log.
+- **Two-sided QSL** — your own illustration on the front, a vintage back (parchment, dark-red callsign, handwritten “73 de…”, Italian flag, QSO table, PSE/TNX QSL ticked automatically from the QRZ/LoTW confirmation). Up to 4 QSOs per card.
+- **E-mail** — one message per station with front and back attached (JPEG), with a customizable subject and text (`{CALL} {NAME} {MYCALL} {OPNAME} {QSOS}`). SMTP with SSL (465) or STARTTLS (587); on macOS also through the Mail app.
+- **Print** — A4 sheets with 3 cards and cutting guides, or 14×9 cm card size; fronts and backs on alternate pages for double-sided printing. PDF and image export.
+- **Automatic mode** — every N minutes: sync QRZ, find new QSOs from a chosen date, look up the e-mail and send the QSL (with a maximum per cycle). QSOs without e-mail stay in the *No e-mail* list, ready to print.
+- **Bulk marking** — “mark all QSOs up to yesterday as sent”, mark as sent / to send / ignored.
+- Optional **write-back to QRZ** (`QSL_SENT`, `QSL_SDATE`, `QSL_SENT_VIA`).
+- Passwords and API key stored safely (macOS Keychain / Windows DPAPI).
+
+## Download
+
+- **Windows x64**: download `QSLManager-1.0.0-Windows-x64.zip` from the [Releases](../../releases) page, unzip and run `QSLManager.exe`.
+  The app opens in its own window (Microsoft Edge app mode). Windows SmartScreen may warn because the program is not signed: choose *More info → Run anyway*.
+- **macOS (Apple Silicon)**: build it from source (below).
+
+## Build from source
+
+### macOS (Swift, macOS 14+)
+```bash
+cd macOS
+./make_app.sh
+open "build/QSL Manager.app"
+```
+Or open `macOS/Package.swift` in Xcode and press ▶︎ Run.
+
+### Windows (Go 1.24+)
+```bash
+cd windows
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui" -o QSLManager.exe .
+```
+Data is kept in `%APPDATA%\QSLManager`.
+
+## Setup
+
+1. **Settings → QRZ.com**: logbook API key (logbook.qrz.com → Settings → API), QRZ username/password for the e-mail lookup.
+2. **Settings → QSL card**: your station data, colours, front image.
+3. **Settings → E-mail**: SMTP. Gmail: `smtp.gmail.com`, port 465 SSL, with a 16-letter **app password** (myaccount.google.com/apppasswords). Use *Send test e-mail*.
+4. **Settings → Automatic**: interval, start date, maximum e-mails per cycle.
+
+## Credits
+
+- Developed by **IU6CWS — Damian, Cupello (JN72IB), Italy**, with **AI Claude**.
+- Fonts used for the Windows card renderer: Arvo, Great Vibes, Courier Prime, Crimson Text, Fira Sans — SIL Open Font License (see `windows/fonts`).
+
+73 de IU6CWS
