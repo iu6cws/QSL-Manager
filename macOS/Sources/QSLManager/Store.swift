@@ -187,7 +187,7 @@ final class Store: ObservableObject {
         var name = displayName(for: first).split(separator: " ").first.map(String.init) ?? ""
         if name.isEmpty { name = "OM" }
         let lines = qsos.sorted { $0.sortKey < $1.sortKey }.map {
-            "  \($0.cardDate)  \($0.displayTime) UTC  \($0.band)  \($0.freqMHz.isEmpty ? "" : $0.freqMHz + " MHz  ")\($0.mode)  RST \($0.rstSent)"
+            "  \($0.cardDate)  \($0.displayTime) UTC  \($0.band)  \($0.freqMHz.isEmpty ? "" : $0.freqMHz + " MHz  ")\($0.mode)  RST R \($0.rstRcvd)  S \($0.rstSent)"
         }.joined(separator: "\n")
         return template
             .replacingOccurrences(of: "{CALL}", with: first.call)

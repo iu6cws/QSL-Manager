@@ -31,6 +31,7 @@ func (q QSO) Mode() string {
 	return strings.ToUpper(q.F["mode"])
 }
 func (q QSO) RST() string     { return q.F["rst_sent"] }
+func (q QSO) RSTRcvd() string { return q.F["rst_rcvd"] }
 func (q QSO) Name() string    { return q.F["name"] }
 func (q QSO) SortKey() string { return q.F["qso_date"] + q.F["time_on"] }
 func (q QSO) AdifEmail() string {

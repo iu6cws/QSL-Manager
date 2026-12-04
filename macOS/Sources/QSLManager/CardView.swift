@@ -151,7 +151,7 @@ struct CardView: View {
                 .font(.system(size: 11, weight: .bold)).tracking(2).foregroundStyle(design.accent)
             Grid(alignment: .center, horizontalSpacing: 0, verticalSpacing: 0) {
                 GridRow {
-                    ForEach(["DATE", "UTC", "MHz", "BAND", "MODE", "RST"], id: \.self) { h in
+                    ForEach(["DATE", "UTC", "MHz", "BAND", "MODE", "RST R", "RST S"], id: \.self) { h in
                         Text(h).font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
                             .frame(maxWidth: .infinity).padding(.vertical, 4)
                     }
@@ -165,6 +165,7 @@ struct CardView: View {
                         cell(q?.freqMHz ?? "")
                         cell(q?.band ?? "")
                         cell(q?.mode ?? "")
+                        cell(q?.rstRcvd ?? "")
                         cell(q?.rstSent ?? "")
                     }
                     .background(i % 2 == 0 ? Color.white.opacity(0.92) : Color.white.opacity(0.75))
@@ -177,7 +178,7 @@ struct CardView: View {
 
     private func cell(_ s: String) -> some View {
         Text(s.isEmpty ? " " : s)
-            .font(.system(size: 13, weight: .medium, design: .monospaced))
+            .font(.system(size: 12, weight: .medium, design: .monospaced))
             .foregroundStyle(ink)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)

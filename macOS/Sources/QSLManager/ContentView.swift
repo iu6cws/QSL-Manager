@@ -300,8 +300,10 @@ struct ContentView: View {
             .width(min: 50, ideal: 60)
             TableColumn(L("col.mode")) { q in Text(q.mode).font(.system(size: 12, weight: .medium)) }
                 .width(min: 40, ideal: 55)
-            TableColumn(L("col.rst")) { q in Text(q.rstSent).monospacedDigit() }
-                .width(min: 35, ideal: 40)
+            TableColumn(L("col.rstR")) { q in Text(q.rstRcvd).monospacedDigit() }
+                .width(min: 40, ideal: 48)
+            TableColumn(L("col.rstS")) { q in Text(q.rstSent).monospacedDigit() }
+                .width(min: 40, ideal: 48)
             TableColumn(L("col.name")) { q in Text(store.displayName(for: q)).lineLimit(1) }
                 .width(min: 80, ideal: 140)
             TableColumn(L("col.email")) { q in
