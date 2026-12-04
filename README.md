@@ -17,7 +17,7 @@ Available as a native **macOS app (Apple Silicon, SwiftUI)** and as a **Windows 
 - **QRZ.com sync** — downloads the whole logbook with the Logbook API (API key), page by page, and checks the total against what QRZ reports.
 - **QSL status for every QSO** — *to send*, *no e-mail*, *sent by e-mail*, *printed / already sent*, *already sent in QRZ* (`QSL_SENT=Y`), *ignored*.
 - **E-mail lookup** through the QRZ XML service (XML subscription needed), or from the `EMAIL` field of the log.
-- **Two-sided QSL** — your own illustration on the front, a vintage back (parchment, dark-red callsign, handwritten “73 de…”, Italian flag, QSO table, PSE/TNX QSL ticked automatically from the QRZ/LoTW confirmation). Up to 4 QSOs per card.
+- **Two-sided QSL** — your own illustration on the front, a vintage back (parchment, dark-red callsign, handwritten “73 de…”, Italian flag, QSO table with RST received and sent, PSE/TNX QSL ticked automatically from the QRZ/LoTW confirmation). Up to 4 QSOs per card.
 - **E-mail** — one message per station with front and back attached (JPEG), with a customizable subject and text (`{CALL} {NAME} {MYCALL} {OPNAME} {QSOS}`). SMTP with SSL (465) or STARTTLS (587); on macOS also through the Mail app.
 - **Print** — A4 landscape sheets with 4 cards (2×2) and cutting guides, or 14×9 cm card size; fronts and backs on alternate pages, backs mirrored for double-sided printing (flip on the short edge). PDF and image export.
 - **Automatic mode** — every N minutes: sync QRZ, find new QSOs from a chosen date, look up the e-mail and send the QSL (with a maximum per cycle). QSOs without e-mail stay in the *No e-mail* list, ready to print.
@@ -27,9 +27,9 @@ Available as a native **macOS app (Apple Silicon, SwiftUI)** and as a **Windows 
 
 ## Download
 
-- **Windows x64**: download `QSLManager-1.0.0-Windows-x64.zip` from the [Releases](../../releases) page, unzip and run `QSLManager.exe`.
+- **Windows x64**: download `QSLManager-1.0.1-Windows-x64.zip` from the [Releases](../../releases) page, unzip and run `QSLManager.exe`.
   The app opens in its own window (Microsoft Edge app mode). Windows SmartScreen may warn because the program is not signed: choose *More info → Run anyway*.
-- **macOS (Apple Silicon, macOS 14+)**: download `QSLManager-1.0.0-macOS-arm64.zip` from the [Releases](../../releases) page, unzip and drag **QSL Manager.app** to Applications.
+- **macOS (Apple Silicon, macOS 14+)**: download `QSLManager-1.0.1-macOS-arm64.zip` from the [Releases](../../releases) page, unzip and drag **QSL Manager.app** to Applications.
   The app is not notarized: the first time right-click it → *Open* → *Open* (or run `xattr -dr com.apple.quarantine "/Applications/QSL Manager.app"`).
 
 ## Build from source

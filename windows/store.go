@@ -362,7 +362,7 @@ func (st *Store) fill(tpl string, qs []QSO) string {
 		if f := q.FreqMHz(); f != "" {
 			l += f + " MHz  "
 		}
-		l += q.Mode() + "  RST " + q.RST()
+		l += q.Mode() + "  RST R " + q.RSTRcvd() + "  S " + q.RST()
 		lines = append(lines, l)
 	}
 	return strings.NewReplacer("{CALL}", qs[0].Call(), "{NAME}", name, "{MYCALL}", s.MyCall,

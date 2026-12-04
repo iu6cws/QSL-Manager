@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const version = "1.0.0"
+const version = "1.0.1"
 const port = 8747
 
 func main() {

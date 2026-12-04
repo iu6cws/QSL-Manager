@@ -133,6 +133,7 @@ func (sv *Server) rows(w http.ResponseWriter, r *http.Request) {
 		Band  string `json:"b"`
 		Mode  string `json:"m"`
 		RST   string `json:"r"`
+		RSTR  string `json:"rr"`
 		Name  string `json:"n"`
 		Email string `json:"e"`
 		ES    int    `json:"es"` // 0 unknown, 1 found, 2 none
@@ -151,7 +152,7 @@ func (sv *Server) rows(w http.ResponseWriter, r *http.Request) {
 		}
 		s := st.statusLocked(x, honor)
 		rw := row{ID: x.ID, Call: x.Call(), Date: x.DisplayDate(), Time: x.DisplayTime(), Band: x.Band(),
-			Mode: x.Mode(), RST: x.RST(), Name: st.nameLocked(x), Email: st.emailLocked(x), St: s.Code, Conf: x.Confirmed()}
+			Mode: x.Mode(), RST: x.RST(), RSTR: x.RSTRcvd(), Name: st.nameLocked(x), Email: st.emailLocked(x), St: s.Code, Conf: x.Confirmed()}
 		if s.Date != nil {
 			rw.SD = s.Date.Format("02/01/06")
 		}

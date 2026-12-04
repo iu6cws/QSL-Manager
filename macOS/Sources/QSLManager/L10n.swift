@@ -24,7 +24,8 @@ enum L10n {
         "col.utc": ("UTC", "UTC"),
         "col.band": ("Banda", "Band"),
         "col.mode": ("Modo", "Mode"),
-        "col.rst": ("RST", "RST"),
+        "col.rstR": ("RST R", "RST R"),
+        "col.rstS": ("RST S", "RST S"),
         "col.name": ("Nome", "Name"),
         "col.email": ("Email", "E-mail"),
 

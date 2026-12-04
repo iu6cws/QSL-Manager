@@ -241,16 +241,16 @@ func renderBack(cd CardData) image.Image {
 	// table
 	p.trackedLeft("CONFIRMING OUR QSO", face(fontSansBold, "sans-bold", 10.5), red, 30, 166, 3)
 	tx, ty, tw := 30.0, 172.0, 640.0
-	colW := tw / 6
+	colW := tw / 7
 	hdrH, rowH := 20.0, 22.0
 	dc.SetColor(ink)
 	dc.DrawRectangle(p.u(tx), p.u(ty), p.u(tw), p.u(hdrH))
 	dc.Fill()
 	hf := face(fontSansBold, "sans-bold", 10.5)
-	for i, h := range []string{"DATE", "UTC", "MHz", "BAND", "MODE", "RST"} {
+	for i, h := range []string{"DATE", "UTC", "MHz", "BAND", "MODE", "RST R", "RST S"} {
 		p.tracked(h, hf, paper, tx+colW*float64(i)+colW/2, ty+14.5, 1)
 	}
-	cf := face(fontMono, "mono", 13.5)
+	cf := face(fontMono, "mono", 12.5)
 	for r := 0; r < 4; r++ {
 		y := ty + hdrH + float64(r)*rowH
 		dc.SetColor(rgba(0.95, 0.92, 0.86, 0.75))
@@ -262,7 +262,7 @@ func renderBack(cd CardData) image.Image {
 		dc.Stroke()
 		if r < len(cd.QSOs) {
 			q := cd.QSOs[r]
-			for i, v := range []string{q.CardDate(), q.DisplayTime(), q.FreqMHz(), q.Band(), q.Mode(), q.RST()} {
+			for i, v := range []string{q.CardDate(), q.DisplayTime(), q.FreqMHz(), q.Band(), q.Mode(), q.RSTRcvd(), q.RST()} {
 				p.centered(v, cf, ink, tx+colW*float64(i)+colW/2, y+15.5)
 			}
 		}

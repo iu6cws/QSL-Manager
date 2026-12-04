@@ -137,7 +137,7 @@ struct VintageCardView: View {
                 .font(.system(size: 10.5, weight: .bold)).tracking(3).foregroundStyle(red)
             Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                 GridRow {
-                    ForEach(["DATE", "UTC", "MHz", "BAND", "MODE", "RST"], id: \.self) { h in
+                    ForEach(["DATE", "UTC", "MHz", "BAND", "MODE", "RST R", "RST S"], id: \.self) { h in
                         Text(h).font(.system(size: 10.5, weight: .bold)).tracking(1)
                             .foregroundStyle(paper)
                             .frame(maxWidth: .infinity).padding(.vertical, 4)
@@ -152,6 +152,7 @@ struct VintageCardView: View {
                         cell(q?.freqMHz ?? "")
                         cell(q?.band ?? "")
                         cell(q?.mode ?? "")
+                        cell(q?.rstRcvd ?? "")
                         cell(q?.rstSent ?? "")
                     }
                     .background(paper.opacity(0.75))
@@ -164,7 +165,7 @@ struct VintageCardView: View {
 
     private func cell(_ s: String) -> some View {
         Text(s.isEmpty ? " " : s)
-            .font(mono(13.5)).foregroundStyle(ink)
+            .font(mono(12.5)).foregroundStyle(ink)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 3.5)
     }

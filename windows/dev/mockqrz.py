@@ -7,7 +7,7 @@ for i in range(1,1137):
     c=random.randrange(len(calls))
     d=f"2026{random.randint(1,12):02d}{random.randint(1,28):02d}" if i<1130 else "20261204"
     f={"call":calls[c]+("" if i%17 else "/P"),"qso_date":d,"time_on":f"{random.randint(0,23):02d}{random.randint(0,59):02d}","band":random.choice(["40m","20m","15m","10m","80m"]),
-       "freq":"7.076","mode":random.choice(["FT8","SSB","CW","MFSK"]),"rst_sent":"59","name":names[c],"app_qrzlog_logid":str(1000+i*3)}
+       "freq":"7.076","mode":random.choice(["FT8","SSB","CW","MFSK"]),"rst_sent":"59","rst_rcvd":random.choice(["57","59","-09","-12"]),"name":names[c],"app_qrzlog_logid":str(1000+i*3)}
     if f["mode"]=="MFSK": f["submode"]="FT4"
     if i%5==0: f["app_qrzlog_status"]="C"
     if i%50==0: f["qsl_sent"]="Y"

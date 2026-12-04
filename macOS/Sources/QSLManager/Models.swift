@@ -31,6 +31,7 @@ struct QSO: Identifiable, Codable, Hashable {
         return (fields["mode"] ?? "").uppercased()
     }
     var rstSent: String { fields["rst_sent"] ?? "" }
+    var rstRcvd: String { fields["rst_rcvd"] ?? "" }
     var name: String { fields["name"] ?? "" }
     var adifEmail: String { (fields["email"] ?? "").trimmingCharacters(in: .whitespaces) }
     var sortKey: String { qsoDate + timeOn }
