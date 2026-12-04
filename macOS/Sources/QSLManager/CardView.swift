@@ -238,13 +238,14 @@ enum CardRenderer {
 
     /// cards: each element is a list of up to 4 QSOs with the same station, plus the name to print.
     /// With a front image, every sheet of backs is preceded by a sheet of fronts in the same positions
-    /// (print double-sided, flip on the long edge for A4).
+    /// (print double-sided, flip on the short edge for A4).
     static func pdf(design: CardDesign, cards: [(qsos: [QSO], name: String)], layout: Layout) -> Data {
         let mm = 72.0 / 25.4
         let cardW = 140 * mm, cardH = 90 * mm
-        let pageSize = layout == .a4 ? CGSize(width: 595.28, height: 841.89) : CGSize(width: cardW, height: cardH)
-        let perPage = layout == .a4 ? 3 : 1
-        let gap = 8 * mm
+        // A4 landscape with 4 cards (2x2); one 140x90 mm card per page otherwise.
+        let pageSize = layout == .a4 ? CGSize(width: 841.89, height: 595.28) : CGSize(width: cardW, height: cardH)
+        let perPage = layout == .a4 ? 4 : 1
+        let gapX = 6 * mm, gapY = 8 * mm
         let scale = cardW / CardView.size.width
 
         let data = NSMutableData()
@@ -252,11 +253,18 @@ enum CardRenderer {
         guard let consumer = CGDataConsumer(data: data as CFMutableData),
               let ctx = CGContext(consumer: consumer, mediaBox: &box, nil) else { return Data() }
 
-        func origin(_ slot: Int) -> CGPoint {
+        /// Slot position; `mirror` swaps the columns for the backs page, so that with double-sided
+        /// printing (flip on the short edge) every back lands behind its front.
+        func origin(_ slot: Int, mirror: Bool = false) -> CGPoint {
             guard layout == .a4 else { return .zero }
-            let totalH = Double(perPage) * cardH + Double(perPage - 1) * gap
-            let top = (pageSize.height + totalH) / 2
-            return CGPoint(x: (pageSize.width - cardW) / 2, y: top - Double(slot + 1) * cardH - Double(slot) * gap)
+            let marginX = (pageSize.width - 2 * cardW - gapX) / 2
+            let marginY = (pageSize.height - 2 * cardH - gapY) / 2
+            var col = slot % 2
+            let row = slot / 2
+            if mirror { col = 1 - col }
+            let x = marginX + Double(col) * (cardW + gapX)
+            let y = pageSize.height - marginY - cardH - Double(row) * (cardH + gapY)   // PDF origin is bottom-left
+            return CGPoint(x: x, y: y)
         }
 
         func draw<V: View>(_ content: V, at o: CGPoint) {
@@ -288,7 +296,7 @@ enum CardRenderer {
             }
             ctx.beginPDFPage(nil)
             for (slot, card) in batch.enumerated() {
-                draw(view(design: design, qsos: card.qsos, toName: card.name), at: origin(slot))
+                draw(view(design: design, qsos: card.qsos, toName: card.name), at: origin(slot, mirror: design.front != nil))
             }
             ctx.endPDFPage()
             index += perPage

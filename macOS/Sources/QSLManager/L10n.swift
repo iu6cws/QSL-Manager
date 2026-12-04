@@ -62,7 +62,7 @@ enum L10n {
         // Menus
         "menu.qsl": ("QSL", "QSL"),
         "menu.language": ("Lingua", "Language"),
-        "print.layoutA4": ("Foglio A4 (3 QSL per pagina)", "A4 sheet (3 QSLs per page)"),
+        "print.layoutA4": ("Foglio A4 (4 QSL per pagina)", "A4 sheet (4 QSLs per page)"),
         "print.layoutCard": ("Formato cartolina 14x9 cm", "Card size 14x9 cm"),
 
         // Panels
