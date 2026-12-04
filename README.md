@@ -29,7 +29,8 @@ Available as a native **macOS app (Apple Silicon, SwiftUI)** and as a **Windows 
 
 - **Windows x64**: download `QSLManager-1.0.0-Windows-x64.zip` from the [Releases](../../releases) page, unzip and run `QSLManager.exe`.
   The app opens in its own window (Microsoft Edge app mode). Windows SmartScreen may warn because the program is not signed: choose *More info → Run anyway*.
-- **macOS (Apple Silicon)**: build it from source (below).
+- **macOS (Apple Silicon, macOS 14+)**: download `QSLManager-1.0.0-macOS-arm64.zip` from the [Releases](../../releases) page, unzip and drag **QSL Manager.app** to Applications.
+  The app is not notarized: the first time right-click it → *Open* → *Open* (or run `xattr -dr com.apple.quarantine "/Applications/QSL Manager.app"`).
 
 ## Build from source
 
