@@ -60,14 +60,16 @@ struct VintageCardView: View {
 
     private var paperBackground: some View {
         ZStack {
-            paper
+            // Opaque vignette (no transparent gradient stops: PDF printing turns those into a black disc).
+            RadialGradient(colors: [paper, paper, Color(red: 0.88, green: 0.83, blue: 0.73)],
+                           center: .center, startRadius: 0, endRadius: 470)
             if let bg = design.background {
                 Image(nsImage: bg).resizable().scaledToFill()
                     .frame(width: CardView.size.width, height: CardView.size.height).clipped()
                     .grayscale(1)
                     .opacity(max(0.04, 1 - design.veil) * 0.6)
             }
-            // pencil hatching
+            // pencil hatching (solid colour, multiplied: no alpha)
             Path { p in
                 var x = -450.0
                 while x < 700 {
@@ -76,9 +78,8 @@ struct VintageCardView: View {
                     x += 7
                 }
             }
-            .stroke(ink.opacity(0.035), lineWidth: 0.8)
-            RadialGradient(colors: [.clear, Color(red: 0.55, green: 0.45, blue: 0.32).opacity(0.22)],
-                           center: .center, startRadius: 220, endRadius: 470)
+            .stroke(Color(red: 0.965, green: 0.955, blue: 0.94), lineWidth: 0.8)
+            .blendMode(.multiply)
         }
     }
 
