@@ -1,0 +1,197 @@
+import SwiftUI
+
+// MARK: - Palette
+
+enum Theme {
+    static let navy = Color(hex: "#1F3A5F")
+    static let red = Color(hex: "#B3261E")
+    /// Bright coral used for callsigns and titles: readable on dark and light backgrounds.
+    static let callsign = Color(hex: "#FF6F61")
+    static let utc = Color(hex: "#FF8A80")
+    static let sync = Color(hex: "#2F80ED")
+    static let select = Color(hex: "#27AE60")
+    static let lookup = Color(hex: "#00A3A3")
+    static let email = Color(hex: "#F2994A")
+    static let print = Color(hex: "#9B51E0")
+    static let mark = Color(hex: "#5B6CFF")
+    static let auto = Color(hex: "#21C262")
+    static let settings = Color(hex: "#8E8E93")
+
+    static func band(_ b: String) -> Color {
+        switch b.lowercased() {
+        case "160m": return Color(hex: "#8D6E63")
+        case "80m": return Color(hex: "#E53935")
+        case "60m": return Color(hex: "#EC407A")
+        case "40m": return Color(hex: "#7E57C2")
+        case "30m": return Color(hex: "#26A69A")
+        case "20m": return Color(hex: "#1E88E5")
+        case "17m": return Color(hex: "#00ACC1")
+        case "15m": return Color(hex: "#43A047")
+        case "12m": return Color(hex: "#7CB342")
+        case "10m": return Color(hex: "#FB8C00")
+        case "6m": return Color(hex: "#FDD835")
+        case "2m", "70cm": return Color(hex: "#78909C")
+        default: return .gray
+        }
+    }
+}
+
+extension Filter {
+    var color: Color {
+        switch self {
+        case .pending: return Color(hex: "#F2994A")
+        case .noEmail: return Color(hex: "#EB5757")
+        case .sentEmail: return Color(hex: "#2F80ED")
+        case .sentPrint: return Color(hex: "#9B51E0")
+        case .sentQRZ: return Color(hex: "#27AE60")
+        case .ignored: return Color(hex: "#8E8E93")
+        case .all: return Color(hex: "#00A3A3")
+        }
+    }
+}
+
+extension QSLStatus {
+    var color: Color {
+        switch self {
+        case .pending: return Filter.pending.color
+        case .sentEmail: return Filter.sentEmail.color
+        case .sentPrint, .sentManual: return Filter.sentPrint.color
+        case .sentQRZ: return Filter.sentQRZ.color
+        case .ignored: return Filter.ignored.color
+        }
+    }
+}
+
+// MARK: - Components
+
+/// Coloured pill button. `active` fills it with its colour (used for toggles like Automatic).
+struct PillButton: View {
+    let title: String?
+    let symbol: String
+    let color: Color
+    var active = false
+    var spinning = false
+    var help: String? = nil
+    let action: () -> Void
+
+    @Environment(\.isEnabled) private var enabled
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            PillLabel(title: title, symbol: symbol, color: color, active: active, spinning: spinning, hover: hover)
+                .opacity(enabled ? 1 : 0.38)
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help(help ?? title ?? "")
+    }
+}
+
+struct PillLabel: View {
+    let title: String?
+    let symbol: String
+    let color: Color
+    var active = false
+    var spinning = false
+    var hover = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .symbolEffect(.pulse, isActive: spinning)
+            if let title {
+                Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+            }
+        }
+        .padding(.horizontal, title == nil ? 9 : 12)
+        .padding(.vertical, 7)
+        .foregroundStyle(active ? Color.white : color)
+        .background(
+            Capsule().fill(active
+                           ? AnyShapeStyle(LinearGradient(colors: [color, color.opacity(0.75)], startPoint: .top, endPoint: .bottom))
+                           : AnyShapeStyle(color.opacity(hover ? 0.24 : 0.14)))
+        )
+        .overlay(Capsule().strokeBorder(color.opacity(active ? 0.9 : 0.35), lineWidth: 1))
+        .shadow(color: active ? color.opacity(0.55) : .clear, radius: 7)
+        .contentShape(Capsule())
+        .animation(.easeOut(duration: 0.15), value: hover)
+        .animation(.easeOut(duration: 0.2), value: active)
+    }
+}
+
+/// Pill that opens a small popover menu.
+struct PillMenu<Content: View>: View {
+    let title: String
+    let symbol: String
+    let color: Color
+    @ViewBuilder let content: (_ close: @escaping () -> Void) -> Content
+
+    @State private var open = false
+    @State private var hover = false
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        Button { open.toggle() } label: {
+            HStack(spacing: 4) {
+                PillLabel(title: title, symbol: symbol, color: color, active: open, hover: hover)
+            }
+            .opacity(enabled ? 1 : 0.38)
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help(title)
+        .popover(isPresented: $open, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 2) {
+                content { open = false }
+            }
+            .padding(8)
+            .frame(minWidth: 240)
+        }
+    }
+}
+
+/// Row inside a PillMenu popover.
+struct MenuRow: View {
+    let title: String
+    let symbol: String
+    let color: Color
+    let action: () -> Void
+    @State private var hover = false
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: symbol).foregroundStyle(color).frame(width: 18)
+                Text(title)
+                Spacer()
+            }
+            .padding(.horizontal, 8).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 6).fill(hover ? color.opacity(0.18) : .clear))
+            .contentShape(Rectangle())
+            .opacity(enabled ? 1 : 0.4)
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+    }
+}
+
+/// Small coloured capsule label.
+struct Chip: View {
+    let text: String
+    let color: Color
+    var symbol: String? = nil
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let symbol { Image(systemName: symbol).font(.system(size: 9, weight: .bold)) }
+            Text(text).font(.system(size: 11, weight: .semibold)).lineLimit(1)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 2)
+        .foregroundStyle(color)
+        .background(Capsule().fill(color.opacity(0.18)))
+        .overlay(Capsule().strokeBorder(color.opacity(0.4), lineWidth: 0.8))
+    }
+}
