@@ -13,7 +13,7 @@ Interface in Italian and English.
 - E-mail sending:
   - **Mail app** – opens a ready message with the JPEG card attached;
   - **direct SMTP** – sends immediately (uses the system `curl`, SSL 465 or STARTTLS 587).
-- Printing: A4 sheet with 3 cards (with cutting guides) or 14×9 cm card size; PDF and JPEG export.
+- Printing: A4 landscape sheet with 4 cards (with cutting guides) or 14×9 cm card size; PDF and JPEG export.
 - **Automatic mode**: every N minutes syncs QRZ, finds new QSOs (from a chosen date), looks up the e-mail and sends the QSL via SMTP. QSOs without e-mail stay in the *No e-mail* list, ready to print.
 - Optional write-back to QRZ (`QSL_SENT=Y`, `QSL_SDATE`, `QSL_SENT_VIA`).
 - Passwords and API key are stored in the macOS Keychain. Data in `~/Library/Application Support/QSLManager/`.

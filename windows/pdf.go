@@ -8,15 +8,15 @@ import (
 	"github.com/go-pdf/fpdf"
 )
 
-// buildPDF lays out cards: A4 with 3 cards per sheet, or one 140x90 mm card per page.
+// buildPDF lays out cards: A4 landscape with 4 cards per sheet, or one 140x90 mm card per page.
 // When front is not nil, each sheet of backs is preceded by a sheet of fronts in the
 // same positions (double-sided printing).
 func buildPDF(front image.Image, backs []image.Image, a4 bool) ([]byte, error) {
 	var pdf *fpdf.Fpdf
 	perPage := 1
 	if a4 {
-		pdf = fpdf.New("P", "mm", "A4", "")
-		perPage = 3
+		pdf = fpdf.New("L", "mm", "A4", "") // landscape, 4 cards (2x2)
+		perPage = 4
 	} else {
 		pdf = fpdf.NewCustom(&fpdf.InitType{OrientationStr: "L", UnitStr: "mm", Size: fpdf.SizeType{Wd: 140, Ht: 90}})
 	}
@@ -32,12 +32,20 @@ func buildPDF(front image.Image, backs []image.Image, a4 bool) ([]byte, error) {
 	if front != nil {
 		register("front", renderFront(front))
 	}
-	pos := func(slot int) (float64, float64) {
+	// pos returns the top-left corner of a slot; mirror swaps the columns on the backs page so that,
+	// printed double-sided with a flip on the short edge, every back lands behind its front.
+	pos := func(slot int, mirror bool) (float64, float64) {
 		if !a4 {
 			return 0, 0
 		}
-		top := (297.0 - (3*90.0 + 2*8.0)) / 2
-		return 35, top + float64(slot)*98
+		const gapX, gapY = 6.0, 8.0
+		marginX := (297.0 - 2*140 - gapX) / 2
+		marginY := (210.0 - 2*90 - gapY) / 2
+		col, row := slot%2, slot/2
+		if mirror {
+			col = 1 - col
+		}
+		return marginX + float64(col)*(140+gapX), marginY + float64(row)*(90+gapY)
 	}
 	guide := func(x, y float64) {
 		if a4 {
@@ -56,7 +64,7 @@ func buildPDF(front image.Image, backs []image.Image, a4 bool) ([]byte, error) {
 		if front != nil {
 			pdf.AddPage()
 			for slot := 0; slot < end-i; slot++ {
-				x, y := pos(slot)
+				x, y := pos(slot, false)
 				pdf.ImageOptions("front", x, y, 140, 90, false, opt, 0, "")
 				guide(x, y)
 			}
@@ -65,7 +73,7 @@ func buildPDF(front image.Image, backs []image.Image, a4 bool) ([]byte, error) {
 		for slot := i; slot < end; slot++ {
 			name := fmt.Sprintf("back%d", slot)
 			register(name, backs[slot])
-			x, y := pos(slot - i)
+			x, y := pos(slot-i, front != nil)
 			pdf.ImageOptions(name, x, y, 140, 90, false, opt, 0, "")
 			guide(x, y)
 		}

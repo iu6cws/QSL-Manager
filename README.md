@@ -19,7 +19,7 @@ Available as a native **macOS app (Apple Silicon, SwiftUI)** and as a **Windows 
 - **E-mail lookup** through the QRZ XML service (XML subscription needed), or from the `EMAIL` field of the log.
 - **Two-sided QSL** — your own illustration on the front, a vintage back (parchment, dark-red callsign, handwritten “73 de…”, Italian flag, QSO table, PSE/TNX QSL ticked automatically from the QRZ/LoTW confirmation). Up to 4 QSOs per card.
 - **E-mail** — one message per station with front and back attached (JPEG), with a customizable subject and text (`{CALL} {NAME} {MYCALL} {OPNAME} {QSOS}`). SMTP with SSL (465) or STARTTLS (587); on macOS also through the Mail app.
-- **Print** — A4 sheets with 3 cards and cutting guides, or 14×9 cm card size; fronts and backs on alternate pages for double-sided printing. PDF and image export.
+- **Print** — A4 landscape sheets with 4 cards (2×2) and cutting guides, or 14×9 cm card size; fronts and backs on alternate pages, backs mirrored for double-sided printing (flip on the short edge). PDF and image export.
 - **Automatic mode** — every N minutes: sync QRZ, find new QSOs from a chosen date, look up the e-mail and send the QSL (with a maximum per cycle). QSOs without e-mail stay in the *No e-mail* list, ready to print.
 - **Bulk marking** — “mark all QSOs up to yesterday as sent”, mark as sent / to send / ignored.
 - Optional **write-back to QRZ** (`QSL_SENT`, `QSL_SDATE`, `QSL_SENT_VIA`).
