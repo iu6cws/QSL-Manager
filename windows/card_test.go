@@ -15,6 +15,8 @@ func TestRender(t *testing.T) {
 	os.WriteFile("/tmp/back.jpg", encodeJPEG(renderBack(CardData{S: s, ToCall: "SP1F", ToName: "Zibi Kaźmierczak", QSOs: qs})), 0o644)
 	os.WriteFile("/tmp/front.jpg", encodeJPEG(renderFront(frontImage("/nonexistent"))), 0o644)
 	data, err := buildPDF(frontImage("/nonexistent"), []image.Image{renderBack(CardData{S: s, ToCall: "SP1F", QSOs: qs})}, true)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	os.WriteFile("/tmp/qsl.pdf", data, 0o644)
 }

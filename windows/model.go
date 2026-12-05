@@ -21,9 +21,9 @@ func newQSO(f map[string]string) QSO {
 	return QSO{ID: id, F: f}
 }
 
-func (q QSO) Call() string { return strings.ToUpper(q.F["call"]) }
+func (q QSO) Call() string     { return strings.ToUpper(q.F["call"]) }
 func (q QSO) BaseCall() string { return baseCall(q.Call()) }
-func (q QSO) Band() string { return strings.ToLower(q.F["band"]) }
+func (q QSO) Band() string     { return strings.ToLower(q.F["band"]) }
 func (q QSO) Mode() string {
 	if s := q.F["submode"]; s != "" {
 		return strings.ToUpper(s)

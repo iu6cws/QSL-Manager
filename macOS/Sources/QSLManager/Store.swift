@@ -182,12 +182,28 @@ final class Store: ObservableObject {
 
     // MARK: - Sending
 
+    /// Footer added to every e-mail, after the user's text.
+    static let signature = """
+
+
+    --
+    This QSL was created and sent automatically with QSL Manager by IU6CWS.
+    Free download for macOS and Windows: https://github.com/iu6cws/QSL-Manager
+    """
+
+    private static func rstText(_ q: QSO) -> String {
+        var parts: [String] = []
+        if !q.rstRcvd.isEmpty { parts.append("R " + q.rstRcvd) }
+        if !q.rstSent.isEmpty { parts.append("S " + q.rstSent) }
+        return parts.isEmpty ? "" : "RST " + parts.joined(separator: "  ")
+    }
+
     private func fill(_ template: String, qsos: [QSO]) -> String {
         guard let first = qsos.first else { return template }
         var name = displayName(for: first).split(separator: " ").first.map(String.init) ?? ""
         if name.isEmpty { name = "OM" }
         let lines = qsos.sorted { $0.sortKey < $1.sortKey }.map {
-            "  \($0.cardDate)  \($0.displayTime) UTC  \($0.band)  \($0.freqMHz.isEmpty ? "" : $0.freqMHz + " MHz  ")\($0.mode)  RST R \($0.rstRcvd)  S \($0.rstSent)"
+            "  \($0.cardDate)  \($0.displayTime) UTC  \($0.band)  \($0.freqMHz.isEmpty ? "" : $0.freqMHz + " MHz  ")\($0.mode)  \(Self.rstText($0))"
         }.joined(separator: "\n")
         return template
             .replacingOccurrences(of: "{CALL}", with: first.call)
@@ -249,7 +265,7 @@ final class Store: ObservableObject {
             progressText = "\(L("act.sendEmail")): \(call)"
             let att = attachments(for: qs)
             let subject = fill(settings.emailSubject, qsos: qs)
-            let body = fill(settings.emailBody, qsos: qs)
+            let body = fill(settings.emailBody, qsos: qs) + Self.signature
             do {
                 if useSMTP {
                     try await Mailer.sendSMTP(smtpConfig, to: to, subject: subject, body: body, attachments: att)
@@ -277,7 +293,7 @@ final class Store: ObservableObject {
         let att = attachments(for: [sample])
         do {
             try await Mailer.sendSMTP(smtpConfig, to: settings.fromEmail, subject: fill(settings.emailSubject, qsos: [sample]),
-                                      body: fill(settings.emailBody, qsos: [sample]), attachments: att)
+                                      body: fill(settings.emailBody, qsos: [sample]) + Self.signature, attachments: att)
             addLog(String(format: L("log.testSent"), settings.fromEmail))
         } catch {
             addLog(String(format: L("log.error"), error.localizedDescription), error: true)
