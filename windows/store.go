@@ -2,8 +2,8 @@ package main
 
 import (
 	"encoding/json"
-	"image"
 	"fmt"
+	"image"
 	"os"
 	"path/filepath"
 	"sort"
@@ -344,6 +344,9 @@ func (st *Store) Lookup(list []QSO, force bool) {
 
 // ---- sending ----
 
+// mailSignature is added to every e-mail, after the user's text.
+const mailSignature = "\n\n--\nThis QSL was created and sent automatically with QSL Manager by IU6CWS.\nFree download for macOS and Windows: https://github.com/iu6cws/QSL-Manager"
+
 func (st *Store) fill(tpl string, qs []QSO) string {
 	s := st.cfg.Get()
 	st.mu.RLock()
@@ -362,7 +365,17 @@ func (st *Store) fill(tpl string, qs []QSO) string {
 		if f := q.FreqMHz(); f != "" {
 			l += f + " MHz  "
 		}
-		l += q.Mode() + "  RST R " + q.RSTRcvd() + "  S " + q.RST()
+		l += q.Mode()
+		var rst []string
+		if q.RSTRcvd() != "" {
+			rst = append(rst, "R "+q.RSTRcvd())
+		}
+		if q.RST() != "" {
+			rst = append(rst, "S "+q.RST())
+		}
+		if len(rst) > 0 {
+			l += "  RST " + strings.Join(rst, "  ")
+		}
 		lines = append(lines, l)
 	}
 	return strings.NewReplacer("{CALL}", qs[0].Call(), "{NAME}", name, "{MYCALL}", s.MyCall,
@@ -434,7 +447,7 @@ func (st *Store) SendEmails(list []QSO, automatic bool) {
 			continue
 		}
 		st.setProgress("Email: " + call)
-		err := sendSMTP(cfg, to, st.fill(s.EmailSubject, qs), st.fill(s.EmailBody, qs), st.attachments(qs))
+		err := sendSMTP(cfg, to, st.fill(s.EmailSubject, qs), st.fill(s.EmailBody, qs)+mailSignature, st.attachments(qs))
 		if err != nil {
 			msg := call + ": " + err.Error()
 			if strings.Contains(err.Error(), "login") || strings.Contains(err.Error(), "535") {
@@ -462,7 +475,7 @@ func (st *Store) SendTest() {
 	q := newQSO(map[string]string{"call": "IZ0TEST", "qso_date": time.Now().UTC().Format("20060102"), "time_on": "1830",
 		"band": "20m", "freq": "14.200", "mode": "SSB", "rst_sent": "59", "name": "Test", "app_qrzlog_logid": "0"})
 	qs := []QSO{q}
-	if err := sendSMTP(smtpConfig(s), strings.TrimSpace(s.FromEmail), st.fill(s.EmailSubject, qs), st.fill(s.EmailBody, qs), st.attachments(qs)); err != nil {
+	if err := sendSMTP(smtpConfig(s), strings.TrimSpace(s.FromEmail), st.fill(s.EmailSubject, qs), st.fill(s.EmailBody, qs)+mailSignature, st.attachments(qs)); err != nil {
 		msg := err.Error()
 		if strings.Contains(msg, "login") || strings.Contains(msg, "535") {
 			msg += st.T("loginHint")
