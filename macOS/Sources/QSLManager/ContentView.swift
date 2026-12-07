@@ -43,6 +43,7 @@ struct ContentView: View {
         .task {
             store.restartAuto()
             store.restartUDP()
+            store.restartMLDXWatch()
             if store.qsos.isEmpty && !settings.qrzApiKey.isEmpty && !settings.autoMode {
                 await store.sync()
             }

@@ -22,7 +22,7 @@ func showAbout() {
         attributes: [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.tertiaryLabelColor, .paragraphStyle: center]))
     NSApp.orderFrontStandardAboutPanel(options: [
         .applicationName: "QSL Manager",
-        .applicationVersion: "1.1.0",
+        .applicationVersion: "1.2.0",
         .version: "",
         .credits: credits,
         NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© 2026 IU6CWS – Made with AI Claude",

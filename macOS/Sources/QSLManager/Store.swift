@@ -25,6 +25,9 @@ final class Store: ObservableObject {
     let settings = AppSettings.shared
     private let qrz = QRZService()
     /// Last records downloaded from each source, and the QSOs received by UDP.
+    private var srcMLDX: [Record] = []
+    private var mldxPrint = ""
+    private var mldxTask: Task<Void, Never>?
     private var srcQRZ: [Record] = [], srcLoTW: [Record] = [], srcEQSL: [Record] = [], srcFile: [Record] = [], udp: [Record] = []
     private var autoTask: Task<Void, Never>?
 
@@ -44,7 +47,7 @@ final class Store: ObservableObject {
               let p = try? JSONDecoder().decode(Persisted.self, from: data) else { return }
         states = p.states; contacts = p.contacts; log = p.log; lastSync = p.lastSync
         if let src = p.src {
-            srcQRZ = src["qrz"] ?? []; srcLoTW = src["lotw"] ?? []; srcEQSL = src["eqsl"] ?? []
+            srcQRZ = src["qrz"] ?? []; srcMLDX = src["mldx"] ?? []; srcLoTW = src["lotw"] ?? []; srcEQSL = src["eqsl"] ?? []
             srcFile = src["file"] ?? []; udp = src["udp"] ?? []
         } else {
             srcQRZ = (p.qsos ?? []).map { $0.fields }   // version 1.0.x: everything came from QRZ
@@ -53,7 +56,7 @@ final class Store: ObservableObject {
     }
 
     func save() {
-        let p = Persisted(qsos: nil, src: ["qrz": srcQRZ, "lotw": srcLoTW, "eqsl": srcEQSL, "file": srcFile, "udp": udp],
+        let p = Persisted(qsos: nil, src: ["qrz": srcQRZ, "mldx": srcMLDX, "lotw": srcLoTW, "eqsl": srcEQSL, "file": srcFile, "udp": udp],
                           states: states, contacts: contacts, log: Array(log.suffix(1000)), lastSync: lastSync)
         if let data = try? JSONEncoder().encode(p) { try? data.write(to: fileURL, options: .atomic) }
     }
@@ -132,7 +135,7 @@ final class Store: ObservableObject {
 
     func sync() async {
         let s = settings
-        guard s.srcQRZ || s.srcLoTW || s.srcEQSL || s.srcFile || s.srcUDP else {
+        guard s.srcQRZ || s.srcMLDX || s.srcLoTW || s.srcEQSL || s.srcFile || s.srcUDP else {
             addLog(L("log.noSource"), error: true); return
         }
         busy = true; defer { busy = false; progressText = "" }
@@ -162,6 +165,15 @@ final class Store: ObservableObject {
             }
             parts.append("QRZ \(srcQRZ.count)")
         } else { srcQRZ = [] }
+
+        // MacLoggerDX
+        if s.srcMLDX {
+            do {
+                srcMLDX = try LogDownloads.mldx(s.mldxPath)
+                mldxPrint = MacLoggerDX.fingerprint(s.mldxPath)
+            } catch { addLog(String(format: L("log.error"), error.localizedDescription), error: true) }
+            parts.append("MacLoggerDX \(srcMLDX.count)")
+        } else { srcMLDX = [] }
 
         // LoTW
         if s.srcLoTW {
@@ -210,7 +222,7 @@ final class Store: ObservableObject {
 
     /// Recomputes the QSO list from the last downloaded sources plus the UDP QSOs.
     func rebuild() {
-        let merged = QSOKey.merge([srcQRZ, srcFile, udp, srcLoTW, srcEQSL])
+        let merged = QSOKey.merge([srcQRZ, srcMLDX, srcFile, udp, srcLoTW, srcEQSL])
         qsos = merged.map { QSO(fields: $0) }.sorted { $0.sortKey > $1.sortKey }
         adoptStates()
     }
@@ -229,6 +241,39 @@ final class Store: ObservableObject {
                 states[q.id] = states[k]
                 break
             }
+        }
+    }
+
+    // MARK: - MacLoggerDX watcher
+
+    /// Checks the MacLoggerDX log every 5 seconds and imports new QSOs.
+    func restartMLDXWatch() {
+        mldxTask?.cancel()
+        mldxTask = nil
+        guard settings.srcMLDX else { return }
+        mldxTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                guard let self, !Task.isCancelled else { return }
+                await self.checkMLDX()
+            }
+        }
+    }
+
+    private func checkMLDX() async {
+        let path = settings.mldxPath
+        let fp = MacLoggerDX.fingerprint(path)
+        guard !fp.isEmpty, fp != mldxPrint, !busy else { return }
+        mldxPrint = fp
+        guard let recs = try? LogDownloads.mldx(path) else { return }
+        let before = Set(srcMLDX.map { QSOKey.key($0) })
+        let newOnes = recs.filter { !before.contains(QSOKey.key($0)) }.count
+        srcMLDX = recs
+        rebuild()
+        save()
+        if newOnes > 0 && !before.isEmpty {
+            addLog(String(format: L("log.mldxNew"), newOnes))
+            if settings.autoMode { await runAutoCycle() }
         }
     }
 

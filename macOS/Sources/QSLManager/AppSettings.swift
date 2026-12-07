@@ -53,6 +53,8 @@ final class AppSettings: ObservableObject {
 
     // Log sources
     @Published var srcQRZ: Bool { didSet { Self.d.set(srcQRZ, forKey: "srcQRZ") } }
+    @Published var srcMLDX: Bool { didSet { Self.d.set(srcMLDX, forKey: "srcMLDX") } }
+    @Published var mldxPath: String { didSet { Self.d.set(mldxPath, forKey: "mldxPath") } }
     @Published var srcLoTW: Bool { didSet { Self.d.set(srcLoTW, forKey: "srcLoTW") } }
     @Published var lotwUser: String { didSet { Self.d.set(lotwUser, forKey: "lotwUser") } }
     @Published var lotwPassword: String { didSet { Keychain.set(lotwPassword, for: "lotwPassword") } }
@@ -122,6 +124,8 @@ final class AppSettings: ObservableObject {
         emailBody = Self.str("emailBody", Self.defaultBody)
 
         srcQRZ = Self.bool("srcQRZ", true)
+        srcMLDX = Self.bool("srcMLDX", false)
+        mldxPath = Self.str("mldxPath", MacLoggerDX.defaultPath)
         srcLoTW = Self.bool("srcLoTW", false)
         lotwUser = Self.str("lotwUser", "IU6CWS")
         lotwPassword = Keychain.get("lotwPassword")

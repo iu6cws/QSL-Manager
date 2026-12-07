@@ -18,7 +18,7 @@ enum Theme {
     static let settings = Color(hex: "#8E8E93")
 
     static func sourceName(_ s: String) -> String {
-        ["qrz": "QRZ", "lotw": "LoTW", "eqsl": "eQSL", "file": "ADIF", "udp": "UDP"][s] ?? s.uppercased()
+        ["qrz": "QRZ", "mldx": "MLDX", "lotw": "LoTW", "eqsl": "eQSL", "file": "ADIF", "udp": "UDP"][s] ?? s.uppercased()
     }
 
     static func sourceColor(_ s: String) -> Color {
@@ -27,6 +27,7 @@ enum Theme {
         case "eqsl": return email
         case "file": return print
         case "udp": return lookup
+        case "mldx": return Color(hex: "#E2B93B")
         default: return sync
         }
     }

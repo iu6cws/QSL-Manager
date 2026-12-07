@@ -127,6 +127,8 @@ enum LogDownloads {
         return QSOKey.tag(recs, "eqsl")
     }
 
+    static func mldx(_ path: String) throws -> [Record] { try MacLoggerDX.read(path) }
+
     static func file(_ path: String) throws -> [Record] {
         let data = try Data(contentsOf: URL(fileURLWithPath: path))
         return QSOKey.tag(ADIF.parse(String(decoding: data, as: UTF8.self)), "file")

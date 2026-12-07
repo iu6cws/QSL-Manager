@@ -44,6 +44,25 @@ struct SettingsView: View {
                 Toggle(L("src.qrz"), isOn: $settings.srcQRZ)
             }
             Section {
+                Toggle(L("src.mldx"), isOn: $settings.srcMLDX)
+                if settings.srcMLDX {
+                    HStack {
+                        Text(L("src.mldxPath"))
+                        Spacer()
+                        Text(settings.mldxPath).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        Button(L("act.choose")) {
+                            let p = NSOpenPanel()
+                            p.allowsMultipleSelection = false
+                            p.canChooseDirectories = false
+                            p.directoryURL = URL(fileURLWithPath: MacLoggerDX.expanded(settings.mldxPath)).deletingLastPathComponent()
+                            if p.runModal() == .OK, let url = p.url { settings.mldxPath = url.path }
+                        }
+                    }
+                    Text(L("src.mldxHelp")).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .onChange(of: settings.srcMLDX) { _, _ in store.restartMLDXWatch() }
+            Section {
                 Toggle(L("src.lotw"), isOn: $settings.srcLoTW)
                 if settings.srcLoTW {
                     TextField(L("src.lotwUser"), text: $settings.lotwUser)
