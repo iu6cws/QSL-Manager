@@ -14,6 +14,11 @@ import (
 
 var logText = map[string][2]string{
 	"synced":        {"Sincronizzati %d QSO da QRZ.com", "Synced %d QSOs from QRZ.com"},
+	"syncedAll":     {"Log aggiornato: %d QSO (%s)", "Log updated: %d QSOs (%s)"},
+	"noSource":      {"Attiva almeno una sorgente del log nelle impostazioni", "Turn on at least one log source in Settings"},
+	"udpListen":     {"UDP: in ascolto sulla porta %d", "UDP: listening on port %d"},
+	"udpQSO":        {"UDP: nuovo QSO con %s (%s %s)", "UDP: new QSO with %s (%s %s)"},
+	"fileMissing":   {"File ADIF non trovato: %s", "ADIF file not found: %s"},
 	"countMismatch": {"Attenzione: QRZ dichiara %d QSO ma ne sono stati scaricati %d", "Warning: QRZ reports %d QSOs but %d were downloaded"},
 	"noApiKey":      {"Inserisci l'API key di QRZ nelle impostazioni", "Enter the QRZ API key in Settings"},
 	"noXml":         {"Per cercare le email servono utente e password QRZ", "QRZ username and password are needed to look up e-mails"},
@@ -33,11 +38,12 @@ var logText = map[string][2]string{
 }
 
 type persisted struct {
-	QSOs     []QSO               `json:"qsos"`
-	States   map[string]QSLState `json:"states"`
-	Contacts map[string]Contact  `json:"contacts"`
-	Log      []LogEntry          `json:"log"`
-	LastSync *time.Time          `json:"lastSync,omitempty"`
+	QSOs     []QSO                          `json:"qsos"`
+	Src      map[string][]map[string]string `json:"src,omitempty"`
+	States   map[string]QSLState            `json:"states"`
+	Contacts map[string]Contact             `json:"contacts"`
+	Log      []LogEntry                     `json:"log"`
+	LastSync *time.Time                     `json:"lastSync,omitempty"`
 }
 
 type Store struct {
@@ -51,6 +57,9 @@ type Store struct {
 	contacts map[string]Contact
 	log      []LogEntry
 	lastSync *time.Time
+
+	// last records downloaded from each source, and the QSOs received by UDP
+	srcQRZ, srcLoTW, srcEQSL, srcFile, udp []map[string]string
 
 	busy     bool
 	progress string
@@ -67,6 +76,14 @@ func newStore(dir string, cfg *SettingsStore) *Store {
 		var p persisted
 		if json.Unmarshal(data, &p) == nil {
 			st.qsos, st.log, st.lastSync = p.QSOs, p.Log, p.LastSync
+			if p.Src != nil {
+				st.srcQRZ, st.srcLoTW, st.srcEQSL, st.srcFile, st.udp = p.Src["qrz"], p.Src["lotw"], p.Src["eqsl"], p.Src["file"], p.Src["udp"]
+			} else {
+				// data of version 1.0.x: every QSO came from QRZ
+				for _, q := range p.QSOs {
+					st.srcQRZ = append(st.srcQRZ, q.F)
+				}
+			}
 			if p.States != nil {
 				st.states = p.States
 			}
@@ -75,7 +92,7 @@ func newStore(dir string, cfg *SettingsStore) *Store {
 			}
 		}
 	}
-	st.reindex()
+	st.rebuild()
 	return st
 }
 
@@ -107,7 +124,8 @@ func (st *Store) save() {
 	if len(lg) > 1000 {
 		lg = lg[len(lg)-1000:]
 	}
-	p := persisted{QSOs: st.qsos, States: st.states, Contacts: st.contacts, Log: lg, LastSync: st.lastSync}
+	p := persisted{States: st.states, Contacts: st.contacts, Log: lg, LastSync: st.lastSync,
+		Src: map[string][]map[string]string{"qrz": st.srcQRZ, "lotw": st.srcLoTW, "eqsl": st.srcEQSL, "file": st.srcFile, "udp": st.udp}}
 	data, err := json.Marshal(p)
 	st.mu.RUnlock()
 	if err != nil {
@@ -252,36 +270,102 @@ func (st *Store) cardData(g []QSO) CardData {
 // ---- sync ----
 
 func (st *Store) Sync() {
-	key := st.cfg.Get().QRZApiKey
-	if key == "" {
-		st.addLog(st.T("noApiKey"), true, "qrz")
+	s := st.cfg.Get()
+	if !s.SrcQRZ && !s.SrcLoTW && !s.SrcEQSL && !s.SrcFile && !s.SrcUDP {
+		st.addLog(st.T("noSource"), true, "qrz")
 		return
 	}
 	st.opMu.Lock()
 	defer st.opMu.Unlock()
-	st.setBusy(true, "QRZ…")
+	st.setBusy(true, "…")
 	defer st.setBusy(false, "")
-	recs, err := st.qrz.Fetch(key, func(n int) { st.setProgress(fmt.Sprintf("QRZ: %d QSO…", n)) })
-	if err != nil {
-		st.addLog(st.T("error", err.Error()), true, "qrz")
-		return
+	var parts []string
+	count := func(name string, n int) { parts = append(parts, fmt.Sprintf("%s %d", name, n)) }
+
+	// QRZ.com
+	expected, expOK := 0, false
+	if s.SrcQRZ {
+		if s.QRZApiKey == "" {
+			st.addLog(st.T("noApiKey"), true, "qrz")
+		} else {
+			st.setProgress("QRZ…")
+			recs, err := st.qrz.Fetch(s.QRZApiKey, func(n int) { st.setProgress(fmt.Sprintf("QRZ: %d QSO…", n)) })
+			if err != nil {
+				st.addLog(st.T("error", err.Error()), true, "qrz")
+			} else {
+				st.mu.Lock()
+				st.srcQRZ = tag(recs, "qrz")
+				st.mu.Unlock()
+				expected, expOK = st.qrz.BookCount(s.QRZApiKey)
+			}
+		}
+	} else {
+		st.srcQRZ = nil
 	}
-	expected, ok := st.qrz.BookCount(key)
-	list := make([]QSO, 0, len(recs))
-	for _, r := range recs {
-		list = append(list, newQSO(r))
+	// LoTW
+	if s.SrcLoTW && s.LoTWUser != "" && s.LoTWPassword != "" {
+		st.setProgress("LoTW…")
+		if recs, err := fetchLoTW(st.qrz.client, s.LoTWUser, s.LoTWPassword); err != nil {
+			st.addLog(st.T("error", err.Error()), true, "qrz")
+		} else {
+			st.mu.Lock()
+			st.srcLoTW = recs
+			st.mu.Unlock()
+		}
+	} else if !s.SrcLoTW {
+		st.srcLoTW = nil
 	}
-	sort.Slice(list, func(i, j int) bool { return list[i].SortKey() > list[j].SortKey() })
+	// eQSL
+	if s.SrcEQSL && s.EQSLUser != "" && s.EQSLPassword != "" {
+		st.setProgress("eQSL…")
+		if recs, err := fetchEQSL(st.qrz.client, s.EQSLUser, s.EQSLPassword, s.EQSLNick); err != nil {
+			st.addLog(st.T("error", err.Error()), true, "qrz")
+		} else {
+			st.mu.Lock()
+			st.srcEQSL = recs
+			st.mu.Unlock()
+		}
+	} else if !s.SrcEQSL {
+		st.srcEQSL = nil
+	}
+	// local ADIF file
+	if s.SrcFile && strings.TrimSpace(s.FilePath) != "" {
+		if recs, err := readADIFFile(strings.TrimSpace(s.FilePath)); err != nil {
+			st.addLog(st.T("fileMissing", s.FilePath), true, "qrz")
+		} else {
+			st.mu.Lock()
+			st.srcFile = recs
+			st.mu.Unlock()
+		}
+	} else if !s.SrcFile {
+		st.srcFile = nil
+	}
+	if s.SrcQRZ {
+		count("QRZ", len(st.srcQRZ))
+	}
+	if s.SrcLoTW {
+		count("LoTW", len(st.srcLoTW))
+	}
+	if s.SrcEQSL {
+		count("eQSL", len(st.srcEQSL))
+	}
+	if s.SrcFile {
+		count("ADIF", len(st.srcFile))
+	}
+	if s.SrcUDP || len(st.udp) > 0 {
+		// UDP QSOs stay in the log even when listening is turned off
+		count("UDP", len(st.udp))
+	}
+
+	st.rebuild()
 	now := time.Now()
 	st.mu.Lock()
-	st.qsos = list
-	st.reindex()
 	st.lastSync = &now
-	st.version++
+	n := len(st.qsos)
 	st.mu.Unlock()
-	st.addLog(st.T("synced", len(list)), false, "qrz")
-	if ok && expected != len(list) {
-		st.addLog(st.T("countMismatch", expected, len(list)), true, "qrz")
+	st.addLog(st.T("syncedAll", n, strings.Join(parts, " · ")), false, "qrz")
+	if expOK && expected != len(st.srcQRZ) {
+		st.addLog(st.T("countMismatch", expected, len(st.srcQRZ)), true, "qrz")
 	}
 	st.save()
 }
@@ -489,6 +573,9 @@ func (st *Store) SendTest() {
 func (st *Store) writeBack(qs []QSO, via string) {
 	key := st.cfg.Get().QRZApiKey
 	for _, q := range qs {
+		if q.F["app_qrzlog_logid"] == "" {
+			continue // not a QRZ logbook record
+		}
 		if err := st.qrz.MarkSent(key, q.F, via); err != nil {
 			st.addLog(st.T("error", "QRZ "+q.Call()+": "+err.Error()), true, "qrz")
 		} else {

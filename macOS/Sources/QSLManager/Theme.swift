@@ -17,6 +17,20 @@ enum Theme {
     static let auto = Color(hex: "#21C262")
     static let settings = Color(hex: "#8E8E93")
 
+    static func sourceName(_ s: String) -> String {
+        ["qrz": "QRZ", "lotw": "LoTW", "eqsl": "eQSL", "file": "ADIF", "udp": "UDP"][s] ?? s.uppercased()
+    }
+
+    static func sourceColor(_ s: String) -> Color {
+        switch s {
+        case "lotw": return select
+        case "eqsl": return email
+        case "file": return print
+        case "udp": return lookup
+        default: return sync
+        }
+    }
+
     static func band(_ b: String) -> Color {
         switch b.lowercased() {
         case "160m": return Color(hex: "#8D6E63")

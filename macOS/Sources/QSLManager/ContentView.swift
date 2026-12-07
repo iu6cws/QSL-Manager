@@ -42,6 +42,7 @@ struct ContentView: View {
         }
         .task {
             store.restartAuto()
+            store.restartUDP()
             if store.qsos.isEmpty && !settings.qrzApiKey.isEmpty && !settings.autoMode {
                 await store.sync()
             }
@@ -282,9 +283,16 @@ struct ContentView: View {
                     if q.confirmed {
                         Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.select).help(L("st.confirmed"))
                     }
+                    ForEach(q.sources, id: \.self) { s in
+                        Text(Theme.sourceName(s))
+                            .font(.system(size: 9, weight: .bold))
+                            .padding(.horizontal, 4).padding(.vertical, 1)
+                            .foregroundStyle(Theme.sourceColor(s))
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Theme.sourceColor(s).opacity(0.18)))
+                    }
                 }
             }
-            .width(min: 130, ideal: 165)
+            .width(min: 170, ideal: 210)
             TableColumn(L("col.call")) { q in
                 Text(q.call).font(.system(size: 13, weight: .bold, design: .monospaced))
                     .foregroundStyle(Theme.callsign)

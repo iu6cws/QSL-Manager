@@ -8,13 +8,15 @@ Available as a native **macOS app (Apple Silicon, SwiftUI)** and as a **Windows 
 
 ![Windows version](docs/windows-main.png)
 
+![Log sources](docs/windows-sources.png)
+
 | QSL front (your illustration) | QSL back (generated with the QSO data) |
 |---|---|
 | ![front](docs/qsl-front.jpg) | ![back](docs/qsl-back.jpg) |
 
 ## Features
 
-- **QRZ.com sync** — downloads the whole logbook with the Logbook API (API key), page by page, and checks the total against what QRZ reports.
+- **Log sources, also together** — **QRZ.com** logbook (API key, checked against the total QRZ reports), **LoTW** (all uploaded QSOs with confirmations), **eQSL.cc** (received eQSLs), a **local ADIF file** (e.g. exported from MacLoggerDX) and **UDP** in real time from **WSJT-X / JTDX** (“Logged ADIF”), **N1MM** (contact XML) and **Log4OM** or any program sending ADIF. Identical QSOs are joined (same call, date and band, time within ±2 minutes); LoTW/eQSL confirmations mark the QSO as confirmed; each QSO shows its sources.
 - **QSL status for every QSO** — *to send*, *no e-mail*, *sent by e-mail*, *printed / already sent*, *already sent in QRZ* (`QSL_SENT=Y`), *ignored*.
 - **E-mail lookup** through the QRZ XML service (XML subscription needed), or from the `EMAIL` field of the log.
 - **Two-sided QSL** — your own illustration on the front, a vintage back (parchment, dark-red callsign, handwritten “73 de…”, Italian flag, QSO table with RST received and sent, PSE/TNX QSL ticked automatically from the QRZ/LoTW confirmation). Up to 4 QSOs per card.
@@ -27,9 +29,9 @@ Available as a native **macOS app (Apple Silicon, SwiftUI)** and as a **Windows 
 
 ## Download
 
-- **Windows x64**: download `QSLManager-1.0.2-Windows-x64.zip` from the [Releases](../../releases) page, unzip and run `QSLManager.exe`.
+- **Windows x64**: download `QSLManager-1.1.0-Windows-x64.zip` from the [Releases](../../releases) page, unzip and run `QSLManager.exe`.
   The app opens in its own window (Microsoft Edge app mode). Windows SmartScreen may warn because the program is not signed: choose *More info → Run anyway*.
-- **macOS (Apple Silicon, macOS 14+)**: download `QSLManager-1.0.2-macOS-arm64.zip` from the [Releases](../../releases) page, unzip and drag **QSL Manager.app** to Applications.
+- **macOS (Apple Silicon, macOS 14+)**: download `QSLManager-1.1.0-macOS-arm64.zip` from the [Releases](../../releases) page, unzip and drag **QSL Manager.app** to Applications.
   The app is not notarized: the first time right-click it → *Open* → *Open* (or run `xattr -dr com.apple.quarantine "/Applications/QSL Manager.app"`).
 
 ## Build from source
@@ -51,10 +53,11 @@ Data is kept in `%APPDATA%\QSLManager`.
 
 ## Setup
 
-1. **Settings → QRZ.com**: logbook API key (logbook.qrz.com → Settings → API), QRZ username/password for the e-mail lookup.
-2. **Settings → QSL card**: your station data, colours, front image.
-3. **Settings → E-mail**: SMTP. Gmail: `smtp.gmail.com`, port 465 SSL, with a 16-letter **app password** (myaccount.google.com/apppasswords). Use *Send test e-mail*.
-4. **Settings → Automatic**: interval, start date, maximum e-mails per cycle.
+1. **Settings → Log sources**: choose QRZ.com, LoTW, eQSL, ADIF file and/or UDP (default port 2333; in WSJT-X: *Settings → Reporting → Secondary UDP Server* `127.0.0.1:2333` + *Enable logged contact ADIF broadcast*).
+2. **Settings → QRZ.com**: logbook API key (logbook.qrz.com → Settings → API), QRZ username/password for the e-mail lookup.
+3. **Settings → QSL card**: your station data, colours, front image.
+4. **Settings → E-mail**: SMTP. Gmail: `smtp.gmail.com`, port 465 SSL, with a 16-letter **app password** (myaccount.google.com/apppasswords). Use *Send test e-mail*.
+5. **Settings → Automatic**: interval, start date, maximum e-mails per cycle.
 
 ## Credits
 

@@ -62,11 +62,12 @@ button{font:inherit;color:inherit}
 .mi svg{color:var(--c)}
 .mi.dis{opacity:.4;pointer-events:none}
 .sep{height:1px;background:var(--line);margin:5px 2px}
-#body{flex:1;display:grid;grid-template-columns:1fr 420px;min-height:0}
+#body{flex:1;display:grid;grid-template-columns:1fr 370px;min-height:0}
 #tablewrap{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line)}
-.cols{display:grid;grid-template-columns:170px 106px 90px 56px 64px 60px 52px 52px minmax(100px,1fr) minmax(140px,1.2fr);align-items:center}
-#thead{padding:0 8px;height:32px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;background:var(--panel)}
-#thead>div{padding:0 6px}
+.cols{display:grid;grid-template-columns:200px 96px 84px 50px 58px 56px 46px 46px minmax(80px,1fr) minmax(110px,1.2fr);align-items:center}
+#thead{padding:0 8px;height:32px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;background:var(--panel);position:sticky;top:0;z-index:3;min-width:830px}
+#spacer{min-width:830px}
+#thead>div{padding:0 6px;white-space:nowrap;overflow:hidden}
 #scroll{flex:1;overflow:auto;position:relative}
 #spacer{position:relative}
 .row{position:absolute;left:0;right:0;height:30px;padding:0 8px;cursor:default}
@@ -79,6 +80,8 @@ button{font:inherit;color:inherit}
 .utc{color:var(--utc);font-variant-numeric:tabular-nums}
 .chip{--c:#888;display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:20px;font-size:11px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
 .chip svg{width:10px;height:10px}
+.src{display:inline-block;font-size:9px;font-weight:700;padding:0 4px;margin-left:3px;border-radius:4px;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.row.sel .src{color:#fff}
 .seal{color:var(--select);margin-left:4px;vertical-align:middle}
 .mail{color:var(--sync)}
 .none{color:var(--f-noEmail)}
@@ -157,8 +160,7 @@ textarea{min-height:150px;font-family:Consolas,monospace;font-size:12px;user-sel
     </div>
     <div id="body">
       <div id="tablewrap">
-        <div id="thead" class="cols"></div>
-        <div id="scroll"><div id="spacer"></div></div>
+        <div id="scroll"><div id="thead" class="cols"></div><div id="spacer"></div></div>
         <div id="status"></div>
       </div>
       <div id="right">
@@ -190,10 +192,14 @@ textarea{min-height:150px;font-family:Consolas,monospace;font-size:12px;user-sel
 "use strict";
 const I = {
  it:{pending:"Da inviare",noEmail:"Senza email",sentEmail:"Inviate via email",sentPrint:"Stampate / già inviate",sentQRZ:"Già inviate (QRZ)",ignored:"Ignorate",all:"Tutti i QSO",
-  sync:"Sincronizza QRZ",selPending:"Seleziona tutte da inviare",lookup:"Cerca email",send:"Invia email",print:"Stampa",mark:"Segna come inviata",auto:"Automatico",settings:"Impostazioni",search:"Cerca nominativo",
+  sync:"Sincronizza log",tSrc:"Sorgenti log",srcIntro:"Puoi usare più sorgenti insieme: i QSO uguali vengono uniti e le conferme LoTW/eQSL segnano il QSO come confermato.",
+  srcQrz:"Logbook QRZ.com (API key nella scheda QRZ.com)",srcLotw:"LoTW (Logbook of the World)",lotwUser:"Utente LoTW",lotwPass:"Password LoTW",lotwHelp:"Scarica tutti i QSO caricati su LoTW con le conferme. La prima volta può richiedere qualche minuto.",
+  srcEqsl:"eQSL.cc (QSL ricevute nell'Inbox)",eqslUser:"Utente eQSL",eqslPass:"Password eQSL",eqslNick:"QTH Nickname eQSL (facoltativo)",eqslHelp:"Scarica le eQSL ricevute: i QSO risultano confermati via eQSL.",
+  srcFile:"File ADIF locale",filePath:"Percorso del file .adi",fileHelp:"Esempio: C:\\Users\\Name\\Documents\\log.adi – viene riletto a ogni sincronizzazione.",
+  srcUdp:"Ricevi i QSO via UDP (WSJT-X, JTDX, N1MM, Log4OM…)",udpPort:"Porta UDP",udpHelp:"WSJT-X/JTDX: Settings → Reporting → Secondary UDP Server 127.0.0.1:2333 e “Enable logged contact ADIF broadcast”. N1MM: Config → Broadcast Data → Contacts 127.0.0.1:2333. Log4OM: connessione UDP in uscita ADIF verso 127.0.0.1:2333. Con l'automatico attivo la QSL parte subito.",selPending:"Seleziona tutte da inviare",lookup:"Cerca email",send:"Invia email",print:"Stampa",mark:"Segna come inviata",auto:"Automatico",settings:"Impostazioni",search:"Cerca nominativo",
   pA4:"Stampa – foglio A4 (4 QSL)",pCard:"Stampa – formato 14×9 cm",pdfA4:"Salva PDF – A4",pdfCard:"Salva PDF – 14×9",zip:"Salva immagini (ZIP)",
   mEmail:"Inviata via email",mPrint:"Inviata stampata / buro",mPending:"Segna da inviare",mIgnore:"Ignora",mOld:"Segna come inviate tutte fino a ieri…",
-  cStatus:"Stato",cCall:"Nominativo",cDate:"Data",cUtc:"UTC",cBand:"Banda",cMode:"Modo",cRstR:"RST R",cRstS:"RST S",cName:"Nome",cEmail:"Email",
+  cStatus:"Stato",cCall:"Nominativo",cDate:"Data",cUtc:"UTC",cBand:"Banda",cMode:"Modo",cRstR:"RST R",cRstS:"RST S",cSrc:"Fonte",cName:"Nome",cEmail:"Email",
   sPending:"Da inviare",sEmail:"Email",sPrint:"Stampata",sManual:"Inviata",sQrz:"QRZ: inviata",sIgnored:"Ignorata",confirmed:"Confermato",
   qso:"QSO",selected:"selezionati",lastSync:"Ultima sincronizzazione",never:"mai",autoOn:"Automatico attivo – ogni %d min",autoOff:"Modalità manuale",next:"Prossimo ciclo",
   preview:"Anteprima QSL",back:"Retro",front:"Fronte",noPrev:"Seleziona uno o più QSO per vedere l'anteprima",activity:"Registro attività",clearLog:"Pulisci registro",quit:"Esci da QSL Manager",
@@ -212,10 +218,14 @@ const I = {
   autoMode:"Invio automatico attivo",autoHelp:"In automatico l'app sincronizza QRZ, cerca l'email e spedisce la QSL ai nuovi QSO. Con la finestra chiusa continua a lavorare in background.",
   interval:"Intervallo (minuti)",since:"Solo QSO a partire dal",autoMax:"Massimo email per ciclo",needSmtp:"Configura prima l'SMTP nella scheda Email."},
  en:{pending:"To send",noEmail:"No e-mail",sentEmail:"Sent by e-mail",sentPrint:"Printed / already sent",sentQRZ:"Already sent (QRZ)",ignored:"Ignored",all:"All QSOs",
-  sync:"Sync QRZ",selPending:"Select all to send",lookup:"Find e-mail",send:"Send e-mail",print:"Print",mark:"Mark as sent",auto:"Automatic",settings:"Settings",search:"Search callsign",
+  sync:"Sync log",tSrc:"Log sources",srcIntro:"You can use several sources together: identical QSOs are joined, LoTW/eQSL confirmations mark the QSO as confirmed.",
+  srcQrz:"QRZ.com logbook (API key in the QRZ.com tab)",srcLotw:"LoTW (Logbook of the World)",lotwUser:"LoTW username",lotwPass:"LoTW password",lotwHelp:"Downloads all QSOs uploaded to LoTW with their confirmations. The first time can take a few minutes.",
+  srcEqsl:"eQSL.cc (QSLs received in the Inbox)",eqslUser:"eQSL username",eqslPass:"eQSL password",eqslNick:"eQSL QTH Nickname (optional)",eqslHelp:"Downloads the received eQSLs: those QSOs are confirmed via eQSL.",
+  srcFile:"Local ADIF file",filePath:"Path of the .adi file",fileHelp:"Example: C:\\Users\\Name\\Documents\\log.adi – read again at every sync.",
+  srcUdp:"Receive QSOs by UDP (WSJT-X, JTDX, N1MM, Log4OM…)",udpPort:"UDP port",udpHelp:"WSJT-X/JTDX: Settings → Reporting → Secondary UDP Server 127.0.0.1:2333 and “Enable logged contact ADIF broadcast”. N1MM: Config → Broadcast Data → Contacts 127.0.0.1:2333. Log4OM: outbound ADIF UDP connection to 127.0.0.1:2333. With automatic mode on, the QSL goes out at once.",selPending:"Select all to send",lookup:"Find e-mail",send:"Send e-mail",print:"Print",mark:"Mark as sent",auto:"Automatic",settings:"Settings",search:"Search callsign",
   pA4:"Print – A4 sheet (4 QSLs)",pCard:"Print – 14×9 cm card",pdfA4:"Save PDF – A4",pdfCard:"Save PDF – 14×9",zip:"Save images (ZIP)",
   mEmail:"Sent by e-mail",mPrint:"Sent printed / bureau",mPending:"Mark as to send",mIgnore:"Ignore",mOld:"Mark all up to yesterday as sent…",
-  cStatus:"Status",cCall:"Callsign",cDate:"Date",cUtc:"UTC",cBand:"Band",cMode:"Mode",cRstR:"RST R",cRstS:"RST S",cName:"Name",cEmail:"E-mail",
+  cStatus:"Status",cCall:"Callsign",cDate:"Date",cUtc:"UTC",cBand:"Band",cMode:"Mode",cRstR:"RST R",cRstS:"RST S",cSrc:"Source",cName:"Name",cEmail:"E-mail",
   sPending:"To send",sEmail:"E-mail",sPrint:"Printed",sManual:"Sent",sQrz:"QRZ: sent",sIgnored:"Ignored",confirmed:"Confirmed",
   qso:"QSOs",selected:"selected",lastSync:"Last sync",never:"never",autoOn:"Automatic on – every %d min",autoOff:"Manual mode",next:"Next cycle",
   preview:"QSL preview",back:"Back",front:"Front",noPrev:"Select one or more QSOs to preview",activity:"Activity log",clearLog:"Clear log",quit:"Quit QSL Manager",
@@ -331,13 +341,15 @@ async function loadRows(force){
   if(force) $("scroll").scrollTop=0;
   renderRows(); updateButtons(); updatePreview();
 }
+const SRC={qrz:["QRZ","#2F80ED"],lotw:["LoTW","#27AE60"],eqsl:["eQSL","#F2994A"],file:["ADIF","#9B51E0"],udp:["UDP","#00A3A3"]};
+function srcChips(s){ return (s||"qrz").split("+").map(k=>SRC[k]?`<span class="src" style="--c:${SRC[k][1]}">${SRC[k][0]}</span>`:"").join(""); }
 function rowHTML(x,i){
   const st=ST[x.s]||ST.pending;
   const stx=t(st[0])+(x.sd?" "+x.sd:"");
   const bc=BAND[x.b]||"#888";
   const em=x.es===1?`<span class="mail">✉ ${esc(x.e)}</span>`:x.es===2?'<span class="none">—</span>':'<span style="color:var(--faint)">?</span>';
   return `<div class="row cols ${sel.has(x.id)?'sel':''}" data-i="${i}" style="top:${i*RH}px">
-   <div><span class="chip" style="--c:var(${st[1]})">${svg(st[2],2.6)}${esc(stx)}</span>${x.k?`<span class="seal" title="${t("confirmed")}">${svg("seal").replace('<svg','<svg width="14" height="14"')}</span>`:''}</div>
+   <div><span class="chip" style="--c:var(${st[1]})">${svg(st[2],2.6)}${esc(stx)}</span>${x.k?`<span class="seal" title="${t("confirmed")}">${svg("seal").replace('<svg','<svg width="14" height="14"')}</span>`:''} ${srcChips(x.src)}</div>
    <div class="call">${esc(x.c)}</div><div>${esc(x.d)}</div><div class="utc">${esc(x.t)}</div>
    <div>${x.b?`<span class="chip" style="--c:${bc}">${esc(x.b)}</span>`:''}</div><div>${esc(x.m)}</div><div>${esc(x.rr)}</div><div>${esc(x.r)}</div>
    <div title="${esc(x.n)}">${esc(x.n)}</div><div title="${esc(x.e)}">${em}</div></div>`;
@@ -443,7 +455,7 @@ async function poll(forceRows){
 setInterval(poll,1500);
 
 /* ---------- settings ---------- */
-const TABS=[["general","tGeneral","gear"],["qrz","tQrz","ant"],["card","tCard","card"],["mail","tMail","mail"],["auto","tAuto","bolt"]];
+const TABS=[["general","tGeneral","gear"],["src","tSrc","list"],["qrz","tQrz","ant"],["card","tCard","card"],["mail","tMail","mail"],["auto","tAuto","bolt"]];
 function field(label,id,type="text",extra=""){ return `<label for="${id}">${t(label)}</label><input type="${type}" id="${id}" ${extra}>`; }
 function chk(label,id){ return `<div class="chk"><input type="checkbox" id="${id}"><label for="${id}" style="text-align:left;color:var(--text)">${t(label)}</label></div>`; }
 function help(k){ return `<div class="help">${t(k)}</div>`; }
@@ -453,6 +465,15 @@ function buildSettings(){
   <div class="pane on" data-p="general"><div class="form">
     <label>${t("lang")}</label><select id="s_language"><option value="it">Italiano</option><option value="en">English</option></select>
     ${chk("honor","s_honorQRZSent")}
+  </div></div>
+  <div class="pane" data-p="src"><div class="form">
+    <div class="help" style="grid-column:1/-1;margin:0 0 6px">${t("srcIntro")}</div>
+    ${chk("srcQrz","s_srcQRZ")}
+    ${chk("srcLotw","s_srcLoTW")}${field("lotwUser","s_lotwUser")}${field("lotwPass","s_lotwPassword","password")}${help("lotwHelp")}
+    ${chk("srcEqsl","s_srcEQSL")}${field("eqslUser","s_eqslUser")}${field("eqslPass","s_eqslPassword","password")}${field("eqslNick","s_eqslNick")}${help("eqslHelp")}
+    ${chk("srcFile","s_srcFile")}${field("filePath","s_filePath")}${help("fileHelp")}
+    ${chk("srcUdp","s_srcUDP")}${field("udpPort","s_udpPort","number",'min="1024" max="65535"')}${help("udpHelp")}
+    <span></span><div><button class="btn" id="btnSync3">${t("sync")}</button></div><div class="lastlog" id="ll3"></div>
   </div></div>
   <div class="pane" data-p="qrz"><div class="form">
     ${field("apiKey","s_qrzApiKey","password")}${help("apiHelp")}
@@ -490,19 +511,20 @@ function buildSettings(){
   $("tabs").onclick=e=>{ const tb=e.target.closest(".tab"); if(!tb)return; document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===tb)); document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.p===tb.dataset.t)); };
   $("btnTestQrz").onclick=async()=>{ await saveSettings(false); await act("testQRZ"); };
   $("btnSync2").onclick=async()=>{ await saveSettings(false); await act("sync"); };
+  $("btnSync3").onclick=async()=>{ await saveSettings(false); await act("sync"); };
   $("btnTestMail").onclick=async()=>{ await saveSettings(false); await act("testMail"); };
   $("btnFront").onclick=()=>$("frontFile").click();
   $("btnFrontReset").onclick=async()=>{ await fetch("/api/front?reset=1",{method:"POST",headers:{"X-QSLM":"1"}}); refreshCardPrev(); };
   $("setCancel").textContent=t("cancel"); $("setSave").textContent=t("save");
 }
 $("frontFile").onchange=async()=>{ const f=$("frontFile").files[0]; if(!f)return; await fetch("/api/front",{method:"POST",headers:{"X-QSLM":"1"},body:f}); $("frontFile").value=""; refreshCardPrev(); };
-const SEC=["qrzApiKey","qrzPassword","smtpPassword"];
+const SEC=["qrzApiKey","qrzPassword","smtpPassword","lotwPassword","eqslPassword"];
 async function openSettings(tab){
   buildSettings();
   settings=await fetch("/api/settings").then(r=>r.json());
   document.querySelectorAll("[id^=s_]").forEach(el=>{
     const k=el.id.slice(2);
-    if(SEC.includes(k)){ el.value=""; const has={qrzApiKey:settings.hasApiKey,qrzPassword:settings.hasQrzPassword,smtpPassword:settings.hasSmtpPassword}[k]; el.placeholder=has?t("keep"):""; return; }
+    if(SEC.includes(k)){ el.value=""; const has={qrzApiKey:settings.hasApiKey,qrzPassword:settings.hasQrzPassword,smtpPassword:settings.hasSmtpPassword,lotwPassword:settings.hasLotwPassword,eqslPassword:settings.hasEqslPassword}[k]; el.placeholder=has?t("keep"):""; return; }
     if(el.type==="checkbox") el.checked=!!settings[k]; else el.value=settings[k]??"";
   });
   $("needSmtp").textContent=(settings.smtpHost&&settings.smtpUser&&settings.hasSmtpPassword&&settings.fromEmail)?"":t("needSmtp");
@@ -526,7 +548,7 @@ async function saveSettings(close=true){
 $("bSet").onclick=()=>openSettings();
 $("setCancel").onclick=()=>$("mSet").classList.remove("open");
 $("setSave").onclick=()=>saveSettings(true);
-setInterval(()=>{ if(!$("mSet").classList.contains("open")) return; const L=S.log||[]; const e=L.at(-1); for(const id of ["ll1","ll2"]){ const x=$(id); if(x&&e){ x.textContent=e.text; x.className="lastlog"+(e.err?" err":""); } } },1000);
+setInterval(()=>{ if(!$("mSet").classList.contains("open")) return; const L=S.log||[]; const e=L.at(-1); for(const id of ["ll1","ll2","ll3"]){ const x=$(id); if(x&&e){ x.textContent=e.text; x.className="lastlog"+(e.err?" err":""); } } },1000);
 
 texts(); poll(true);
 </script>

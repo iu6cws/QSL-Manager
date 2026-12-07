@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const version = "1.0.2"
+const version = "1.1.0"
 const port = 8747
 
 func main() {
@@ -39,6 +39,7 @@ func main() {
 	st := newStore(dir, cfg)
 	sv := &Server{st: st, cfg: cfg, quit: make(chan struct{})}
 	go st.autoLoop()
+	go st.udpLoop()
 	srv := &http.Server{Handler: sv.routes(), ReadHeaderTimeout: 10 * time.Second}
 	go srv.Serve(ln)
 

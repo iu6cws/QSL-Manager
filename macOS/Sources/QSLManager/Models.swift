@@ -6,19 +6,14 @@ struct AppError: LocalizedError {
     var errorDescription: String? { message }
 }
 
-/// One QSO coming from the QRZ.com logbook. Fields are ADIF names in lowercase.
+/// One QSO from the log sources (QRZ.com, LoTW, eQSL, ADIF file, UDP). Fields are ADIF names in lowercase.
 struct QSO: Identifiable, Codable, Hashable {
     var id: String
     var fields: [String: String]
 
     init(fields: [String: String]) {
         self.fields = fields
-        if let logid = fields["app_qrzlog_logid"], !logid.isEmpty {
-            id = "qrz-" + logid
-        } else {
-            id = [fields["call"] ?? "", fields["qso_date"] ?? "", fields["time_on"] ?? "",
-                  fields["band"] ?? "", fields["mode"] ?? ""].joined(separator: "|").uppercased()
-        }
+        id = QSOKey.key(fields)
     }
 
     var call: String { (fields["call"] ?? "").uppercased() }
@@ -72,6 +67,13 @@ struct QSO: Identifiable, Codable, Hashable {
         (fields["app_qrzlog_status"] ?? "").uppercased() == "C"
             || (fields["qsl_rcvd"] ?? "").uppercased() == "Y"
             || (fields["lotw_qsl_rcvd"] ?? "").uppercased() == "Y"
+            || (fields["eqsl_qsl_rcvd"] ?? "").uppercased() == "Y"
+    }
+
+    /// Log sources of the QSO: qrz, lotw, eqsl, file, udp (joined with "+").
+    var sources: [String] {
+        let s = fields["app_qslm_src"] ?? ""
+        return s.isEmpty ? ["qrz"] : s.split(separator: "+").map(String.init)
     }
 
     var qrzMarkedSent: Bool { (fields["qsl_sent"] ?? "").uppercased() == "Y" }

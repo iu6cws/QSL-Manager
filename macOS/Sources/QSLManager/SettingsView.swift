@@ -9,6 +9,7 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             general.tabItem { Label(L("set.general"), systemImage: "gearshape") }
+            sources.tabItem { Label(L("set.sources"), systemImage: "tray.2") }
             qrz.tabItem { Label(L("set.qrz"), systemImage: "antenna.radiowaves.left.and.right") }
             card.tabItem { Label(L("set.card"), systemImage: "rectangle.on.rectangle") }
             email.tabItem { Label(L("set.email"), systemImage: "envelope") }
@@ -33,6 +34,71 @@ struct SettingsView: View {
     }
 
     // MARK: QRZ
+
+    // MARK: Log sources
+
+    private var sources: some View {
+        Form {
+            Section {
+                Text(L("src.intro")).font(.caption).foregroundStyle(.secondary)
+                Toggle(L("src.qrz"), isOn: $settings.srcQRZ)
+            }
+            Section {
+                Toggle(L("src.lotw"), isOn: $settings.srcLoTW)
+                if settings.srcLoTW {
+                    TextField(L("src.lotwUser"), text: $settings.lotwUser)
+                    SecureField(L("src.lotwPass"), text: $settings.lotwPassword)
+                    Text(L("src.lotwHelp")).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Section {
+                Toggle(L("src.eqsl"), isOn: $settings.srcEQSL)
+                if settings.srcEQSL {
+                    TextField(L("src.eqslUser"), text: $settings.eqslUser)
+                    SecureField(L("src.eqslPass"), text: $settings.eqslPassword)
+                    TextField(L("src.eqslNick"), text: $settings.eqslNick)
+                    Text(L("src.eqslHelp")).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Section {
+                Toggle(L("src.file"), isOn: $settings.srcFile)
+                if settings.srcFile {
+                    HStack {
+                        Text(settings.filePath.isEmpty ? L("set.none") : settings.filePath)
+                            .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Button(L("act.choose")) {
+                            let p = NSOpenPanel()
+                            p.allowsMultipleSelection = false
+                            p.canChooseDirectories = false
+                            if p.runModal() == .OK, let url = p.url { settings.filePath = url.path }
+                        }
+                    }
+                    Text(L("src.fileHelp")).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Section {
+                Toggle(L("src.udp"), isOn: $settings.srcUDP)
+                if settings.srcUDP {
+                    TextField(L("src.udpPort"), value: $settings.udpPort, format: .number.grouping(.never))
+                    Text(L("src.udpHelp")).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .onChange(of: settings.srcUDP) { _, _ in store.restartUDP() }
+            .onChange(of: settings.udpPort) { _, _ in store.restartUDP() }
+            Section {
+                HStack {
+                    Button(L("act.sync")) { Task { await store.sync() } }
+                    Spacer()
+                    if let last = store.log.last {
+                        Text(last.text).font(.caption).foregroundStyle(last.isError ? Color.red : Color.secondary).lineLimit(2)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(height: 640)
+    }
 
     private var qrz: some View {
         Form {

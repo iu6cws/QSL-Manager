@@ -12,13 +12,7 @@ type QSO struct {
 }
 
 func newQSO(f map[string]string) QSO {
-	id := ""
-	if l := f["app_qrzlog_logid"]; l != "" {
-		id = "qrz-" + l
-	} else {
-		id = strings.ToUpper(strings.Join([]string{f["call"], f["qso_date"], f["time_on"], f["band"], f["mode"]}, "|"))
-	}
-	return QSO{ID: id, F: f}
+	return QSO{ID: qsoKey(f), F: f}
 }
 
 func (q QSO) Call() string     { return strings.ToUpper(q.F["call"]) }
@@ -87,7 +81,16 @@ func (q QSO) Time() (time.Time, bool) {
 }
 
 func (q QSO) Confirmed() bool {
-	return strings.EqualFold(q.F["app_qrzlog_status"], "C") || strings.EqualFold(q.F["qsl_rcvd"], "Y") || strings.EqualFold(q.F["lotw_qsl_rcvd"], "Y")
+	return strings.EqualFold(q.F["app_qrzlog_status"], "C") || strings.EqualFold(q.F["qsl_rcvd"], "Y") ||
+		strings.EqualFold(q.F["lotw_qsl_rcvd"], "Y") || strings.EqualFold(q.F["eqsl_qsl_rcvd"], "Y")
+}
+
+// Sources returns the log sources the QSO comes from (qrz, lotw, eqsl, file, udp).
+func (q QSO) Sources() string {
+	if s := q.F["app_qslm_src"]; s != "" {
+		return s
+	}
+	return "qrz"
 }
 
 func (q QSO) QRZMarkedSent() bool { return strings.EqualFold(q.F["qsl_sent"], "Y") }

@@ -32,7 +32,31 @@ class H(http.server.BaseHTTPRequestHandler):
         else: out="RESULT=FAIL"
         self.send_response(200); self.end_headers(); self.wfile.write(out.encode())
     def do_GET(self):
-        q=urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query.replace(";","&"))
+        u=urllib.parse.urlparse(self.path)
+        if u.path.endswith("lotwreport.adi"):
+            q=urllib.parse.parse_qs(u.query)
+            if q.get("password",[""])[0]!="lotwpw": out="<html><body><b>Username/password incorrect</b></body></html>"
+            else:
+                out="ARRL Logbook of the World\n<PROGRAMID:4>LoTW\n<APP_LoTW_NUMREC:1>5\n<eoh>\n"
+                for r in recs[:3]:  # same QSOs as QRZ, time shifted by 1 minute, confirmed
+                    t=r["time_on"]; m=int(t[:2])*60+int(t[2:4])+1; t2="%02d%02d00"%((m//60)%24,m%60)
+                    out+=adif({"call":r["call"],"band":r["band"].upper(),"mode":r["mode"],"qso_date":r["qso_date"],"time_on":t2,"qsl_rcvd":"Y","station_callsign":"IU6CWS"})
+                out+=adif({"call":"ZL1ABC","band":"20M","mode":"FT8","qso_date":"20261206","time_on":"101500","qsl_rcvd":"N"})
+                out+=adif({"call":"W6XYZ","band":"40M","mode":"CW","qso_date":"20261206","time_on":"221000","qsl_rcvd":"Y"})
+                out+="<APP_LoTW_EOF>\n"
+            self.send_response(200); self.end_headers(); self.wfile.write(out.encode()); return
+        if u.path.endswith("DownloadInBox.cfm"):
+            q=urllib.parse.parse_qs(u.query)
+            if q.get("Password",[""])[0]!="eqslpw": out="<HTML>Error: No such Username/Password found</HTML>"
+            else: out='<HTML>Your ADIF log file has been built. <A HREF="downloadedfiles/MOCK123.adi">.ADI file</A></HTML>'
+            self.send_response(200); self.end_headers(); self.wfile.write(out.encode()); return
+        if u.path.endswith("MOCK123.adi"):
+            out="Received eQSLs\n<eoh>\n"
+            r=recs[5]
+            out+=adif({"call":r["call"],"qso_date":r["qso_date"],"time_on":r["time_on"],"band":r["band"],"mode":r["mode"],"rst_sent":"55","qsl_sent":"Y","qsl_sent_via":"E"})
+            out+=adif({"call":"JA9EQS","qso_date":"20261207","time_on":"0640","band":"15m","mode":"SSB","rst_sent":"57","qsl_sent":"Y"})
+            self.send_response(200); self.end_headers(); self.wfile.write(out.encode()); return
+        q=urllib.parse.parse_qs(u.query.replace(";","&"))
         if "username" in q: x="<QRZDatabase><Session><Key>SESS</Key></Session></QRZDatabase>"
         else:
             c=q["callsign"][0]

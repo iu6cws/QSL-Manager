@@ -51,6 +51,20 @@ final class AppSettings: ObservableObject {
     @Published var emailSubject: String { didSet { Self.d.set(emailSubject, forKey: "emailSubject") } }
     @Published var emailBody: String { didSet { Self.d.set(emailBody, forKey: "emailBody") } }
 
+    // Log sources
+    @Published var srcQRZ: Bool { didSet { Self.d.set(srcQRZ, forKey: "srcQRZ") } }
+    @Published var srcLoTW: Bool { didSet { Self.d.set(srcLoTW, forKey: "srcLoTW") } }
+    @Published var lotwUser: String { didSet { Self.d.set(lotwUser, forKey: "lotwUser") } }
+    @Published var lotwPassword: String { didSet { Keychain.set(lotwPassword, for: "lotwPassword") } }
+    @Published var srcEQSL: Bool { didSet { Self.d.set(srcEQSL, forKey: "srcEQSL") } }
+    @Published var eqslUser: String { didSet { Self.d.set(eqslUser, forKey: "eqslUser") } }
+    @Published var eqslPassword: String { didSet { Keychain.set(eqslPassword, for: "eqslPassword") } }
+    @Published var eqslNick: String { didSet { Self.d.set(eqslNick, forKey: "eqslNick") } }
+    @Published var srcFile: Bool { didSet { Self.d.set(srcFile, forKey: "srcFile") } }
+    @Published var filePath: String { didSet { Self.d.set(filePath, forKey: "filePath") } }
+    @Published var srcUDP: Bool { didSet { Self.d.set(srcUDP, forKey: "srcUDP") } }
+    @Published var udpPort: Int { didSet { Self.d.set(udpPort, forKey: "udpPort") } }
+
     // Automatic
     @Published var autoMode: Bool { didSet { Self.d.set(autoMode, forKey: "autoMode") } }
     @Published var autoInterval: Int { didSet { Self.d.set(autoInterval, forKey: "autoInterval") } }
@@ -106,6 +120,19 @@ final class AppSettings: ObservableObject {
         smtpPassword = Keychain.get("smtpPassword")
         emailSubject = Self.str("emailSubject", "QSL {MYCALL} - {CALL}")
         emailBody = Self.str("emailBody", Self.defaultBody)
+
+        srcQRZ = Self.bool("srcQRZ", true)
+        srcLoTW = Self.bool("srcLoTW", false)
+        lotwUser = Self.str("lotwUser", "IU6CWS")
+        lotwPassword = Keychain.get("lotwPassword")
+        srcEQSL = Self.bool("srcEQSL", false)
+        eqslUser = Self.str("eqslUser", "IU6CWS")
+        eqslPassword = Keychain.get("eqslPassword")
+        eqslNick = Self.str("eqslNick", "")
+        srcFile = Self.bool("srcFile", false)
+        filePath = Self.str("filePath", "")
+        srcUDP = Self.bool("srcUDP", false)
+        udpPort = Self.int("udpPort", 2333)
 
         autoMode = Self.bool("autoMode", false)
         autoInterval = Self.int("autoInterval", 15)

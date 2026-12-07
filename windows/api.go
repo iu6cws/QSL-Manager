@@ -140,6 +140,7 @@ func (sv *Server) rows(w http.ResponseWriter, r *http.Request) {
 		St    string `json:"s"`
 		SD    string `json:"sd,omitempty"`
 		Conf  bool   `json:"k,omitempty"`
+		Src   string `json:"src"`
 	}
 	st.mu.RLock()
 	out := make([]row, 0, 512)
@@ -152,7 +153,7 @@ func (sv *Server) rows(w http.ResponseWriter, r *http.Request) {
 		}
 		s := st.statusLocked(x, honor)
 		rw := row{ID: x.ID, Call: x.Call(), Date: x.DisplayDate(), Time: x.DisplayTime(), Band: x.Band(),
-			Mode: x.Mode(), RST: x.RST(), RSTR: x.RSTRcvd(), Name: st.nameLocked(x), Email: st.emailLocked(x), St: s.Code, Conf: x.Confirmed()}
+			Mode: x.Mode(), RST: x.RST(), RSTR: x.RSTRcvd(), Name: st.nameLocked(x), Email: st.emailLocked(x), St: s.Code, Conf: x.Confirmed(), Src: x.Sources()}
 		if s.Date != nil {
 			rw.SD = s.Date.Format("02/01/06")
 		}
@@ -317,6 +318,10 @@ type settingsDTO struct {
 	QRZApiKey    *string `json:"qrzApiKey,omitempty"`
 	QRZPassword  *string `json:"qrzPassword,omitempty"`
 	SMTPPassword *string `json:"smtpPassword,omitempty"`
+	LoTWPassword *string `json:"lotwPassword,omitempty"`
+	EQSLPassword *string `json:"eqslPassword,omitempty"`
+	HasLoTWPass  bool    `json:"hasLotwPassword"`
+	HasEQSLPass  bool    `json:"hasEqslPassword"`
 	HasApiKey    bool    `json:"hasApiKey"`
 	HasQRZPass   bool    `json:"hasQrzPassword"`
 	HasSMTPPass  bool    `json:"hasSmtpPassword"`
@@ -334,6 +339,13 @@ func (sv *Server) settings(w http.ResponseWriter, r *http.Request) {
 		}
 		ns := in.Settings
 		ns.QRZApiKey, ns.QRZPassword, ns.SMTPPassword = cur.QRZApiKey, cur.QRZPassword, cur.SMTPPassword
+		ns.LoTWPassword, ns.EQSLPassword = cur.LoTWPassword, cur.EQSLPassword
+		if in.LoTWPassword != nil {
+			ns.LoTWPassword = *in.LoTWPassword
+		}
+		if in.EQSLPassword != nil {
+			ns.EQSLPassword = *in.EQSLPassword
+		}
 		if in.QRZApiKey != nil {
 			ns.QRZApiKey = strings.TrimSpace(*in.QRZApiKey)
 		}
@@ -357,7 +369,8 @@ func (sv *Server) settings(w http.ResponseWriter, r *http.Request) {
 	s := sv.cfg.Get()
 	_, err := os.Stat(filepath.Join(sv.st.dir, "front.png"))
 	writeJSON(w, settingsDTO{Settings: s, HasApiKey: s.QRZApiKey != "", HasQRZPass: s.QRZPassword != "",
-		HasSMTPPass: s.SMTPPassword != "", CustomFront: err == nil})
+		HasSMTPPass: s.SMTPPassword != "", CustomFront: err == nil,
+		HasLoTWPass: s.LoTWPassword != "", HasEQSLPass: s.EQSLPassword != ""})
 }
 
 func (sv *Server) pdf(w http.ResponseWriter, r *http.Request) {

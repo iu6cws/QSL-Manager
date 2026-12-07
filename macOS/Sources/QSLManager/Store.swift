@@ -3,7 +3,8 @@ import AppKit
 import UniformTypeIdentifiers
 
 private struct Persisted: Codable {
-    var qsos: [QSO]
+    var qsos: [QSO]?                    // version 1.0.x
+    var src: [String: [Record]]?        // last records of each source + UDP QSOs
     var states: [String: QSLState]
     var contacts: [String: ContactInfo]
     var log: [LogEntry]
@@ -23,6 +24,8 @@ final class Store: ObservableObject {
 
     let settings = AppSettings.shared
     private let qrz = QRZService()
+    /// Last records downloaded from each source, and the QSOs received by UDP.
+    private var srcQRZ: [Record] = [], srcLoTW: [Record] = [], srcEQSL: [Record] = [], srcFile: [Record] = [], udp: [Record] = []
     private var autoTask: Task<Void, Never>?
 
     private var fileURL: URL {
@@ -39,11 +42,19 @@ final class Store: ObservableObject {
     private func load() {
         guard let data = try? Data(contentsOf: fileURL),
               let p = try? JSONDecoder().decode(Persisted.self, from: data) else { return }
-        qsos = p.qsos; states = p.states; contacts = p.contacts; log = p.log; lastSync = p.lastSync
+        states = p.states; contacts = p.contacts; log = p.log; lastSync = p.lastSync
+        if let src = p.src {
+            srcQRZ = src["qrz"] ?? []; srcLoTW = src["lotw"] ?? []; srcEQSL = src["eqsl"] ?? []
+            srcFile = src["file"] ?? []; udp = src["udp"] ?? []
+        } else {
+            srcQRZ = (p.qsos ?? []).map { $0.fields }   // version 1.0.x: everything came from QRZ
+        }
+        rebuild()
     }
 
     func save() {
-        let p = Persisted(qsos: qsos, states: states, contacts: contacts, log: Array(log.suffix(1000)), lastSync: lastSync)
+        let p = Persisted(qsos: nil, src: ["qrz": srcQRZ, "lotw": srcLoTW, "eqsl": srcEQSL, "file": srcFile, "udp": udp],
+                          states: states, contacts: contacts, log: Array(log.suffix(1000)), lastSync: lastSync)
         if let data = try? JSONEncoder().encode(p) { try? data.write(to: fileURL, options: .atomic) }
     }
 
@@ -117,32 +128,151 @@ final class Store: ObservableObject {
         return out
     }
 
-    // MARK: - QRZ sync
+    // MARK: - Log sources sync
 
     func sync() async {
-        guard !settings.qrzApiKey.isEmpty else { addLog(L("log.noApiKey"), error: true); return }
+        let s = settings
+        guard s.srcQRZ || s.srcLoTW || s.srcEQSL || s.srcFile || s.srcUDP else {
+            addLog(L("log.noSource"), error: true); return
+        }
         busy = true; defer { busy = false; progressText = "" }
-        progressText = L("act.sync") + "…"
-        do {
-            let qrz = self.qrz
-            let key = settings.qrzApiKey
-            // Unstructured task: a restart of the automatic cycle must not cancel the download.
-            let recs = try await Task {
-                try await qrz.fetchLogbook(apiKey: key) { n in
-                    Task { @MainActor in self.progressText = "QRZ: \(n) QSO…" }
+        var parts: [String] = []
+        var expected: Int?
+
+        // QRZ.com
+        if s.srcQRZ {
+            if s.qrzApiKey.isEmpty {
+                addLog(L("log.noApiKey"), error: true)
+            } else {
+                progressText = "QRZ…"
+                do {
+                    let qrz = self.qrz
+                    let key = s.qrzApiKey
+                    // Unstructured task: a restart of the automatic cycle must not cancel the download.
+                    let recs = try await Task {
+                        try await qrz.fetchLogbook(apiKey: key) { n in
+                            Task { @MainActor in self.progressText = "QRZ: \(n) QSO…" }
+                        }
+                    }.value
+                    srcQRZ = QSOKey.tag(recs, "qrz")
+                    expected = await Task { await qrz.bookCount(apiKey: key) }.value
+                } catch {
+                    addLog(String(format: L("log.error"), error.localizedDescription), error: true)
                 }
-            }.value
-            let expected = await Task { await qrz.bookCount(apiKey: key) }.value
-            qsos = recs.map { QSO(fields: $0) }.sorted { $0.sortKey > $1.sortKey }
-            lastSync = Date()
-            addLog(String(format: L("log.synced"), qsos.count))
-            if let expected, expected != qsos.count {
-                addLog(String(format: L("log.countMismatch"), expected, qsos.count), error: true)
             }
-        } catch {
-            addLog(String(format: L("log.error"), error.localizedDescription), error: true)
+            parts.append("QRZ \(srcQRZ.count)")
+        } else { srcQRZ = [] }
+
+        // LoTW
+        if s.srcLoTW {
+            if !s.lotwUser.isEmpty && !s.lotwPassword.isEmpty {
+                progressText = "LoTW…"
+                do {
+                    let (u, p) = (s.lotwUser, s.lotwPassword)
+                    srcLoTW = try await Task { try await LogDownloads.lotw(user: u, password: p) }.value
+                } catch { addLog(String(format: L("log.error"), error.localizedDescription), error: true) }
+            }
+            parts.append("LoTW \(srcLoTW.count)")
+        } else { srcLoTW = [] }
+
+        // eQSL
+        if s.srcEQSL {
+            if !s.eqslUser.isEmpty && !s.eqslPassword.isEmpty {
+                progressText = "eQSL…"
+                do {
+                    let (u, p, n) = (s.eqslUser, s.eqslPassword, s.eqslNick)
+                    srcEQSL = try await Task { try await LogDownloads.eqsl(user: u, password: p, nick: n) }.value
+                } catch { addLog(String(format: L("log.error"), error.localizedDescription), error: true) }
+            }
+            parts.append("eQSL \(srcEQSL.count)")
+        } else { srcEQSL = [] }
+
+        // Local ADIF file
+        if s.srcFile {
+            let path = s.filePath.trimmingCharacters(in: .whitespaces)
+            if !path.isEmpty {
+                do { srcFile = try LogDownloads.file(path) }
+                catch { addLog(String(format: L("log.fileMissing"), path), error: true) }
+            }
+            parts.append("ADIF \(srcFile.count)")
+        } else { srcFile = [] }
+
+        if s.srcUDP || !udp.isEmpty { parts.append("UDP \(udp.count)") }
+
+        rebuild()
+        lastSync = Date()
+        addLog(String(format: L("log.syncedAll"), qsos.count, parts.joined(separator: " · ")))
+        if let expected, expected != srcQRZ.count {
+            addLog(String(format: L("log.countMismatch"), expected, srcQRZ.count), error: true)
         }
         save()
+    }
+
+    /// Recomputes the QSO list from the last downloaded sources plus the UDP QSOs.
+    func rebuild() {
+        let merged = QSOKey.merge([srcQRZ, srcFile, udp, srcLoTW, srcEQSL])
+        qsos = merged.map { QSO(fields: $0) }.sorted { $0.sortKey > $1.sortKey }
+        adoptStates()
+    }
+
+    /// Keeps the QSL state of a QSO when its identity changes (other source, time rounded
+    /// differently, keys of version 1.0.x).
+    private func adoptStates() {
+        var idx: [String: [(String, Int)]] = [:]
+        for k in states.keys {
+            if let p = QSOKey.parse(k) { idx[p.group, default: []].append((k, p.minutes)) }
+        }
+        for q in qsos where states[q.id] == nil {
+            if let l = q.fields["app_qrzlog_logid"], let st = states["qrz-" + l] { states[q.id] = st; continue }
+            guard let m = QSOKey.minutes(q.fields) else { continue }
+            for (k, mm) in idx[q.call + "|" + q.qsoDate + "|" + q.band] ?? [] where abs(mm - m) <= 2 {
+                states[q.id] = states[k]
+                break
+            }
+        }
+    }
+
+    // MARK: - UDP
+
+    private lazy var udpReceiver = UDPReceiver(
+        onRecords: { [weak self] recs in Task { @MainActor in self?.addUDP(recs) } },
+        onError: { [weak self] msg in Task { @MainActor in self?.addLog(String(format: L("log.error"), msg), error: true) } })
+
+    /// Starts, restarts or stops the UDP listener according to the settings.
+    func restartUDP() {
+        if settings.srcUDP, let p = UInt16(exactly: settings.udpPort), p > 0 {
+            if udpReceiver.port != p {
+                udpReceiver.start(port: p)
+                addLog(String(format: L("log.udpListen"), Int(p)))
+            }
+        } else if udpReceiver.port != 0 {
+            udpReceiver.stop()
+        }
+    }
+
+    func addUDP(_ recs: [Record]) {
+        var have = Set(udp.map { QSOKey.key($0) })
+        var added: [Record] = []
+        for var r in recs {
+            r["app_qslm_src"] = "udp"
+            r["band"] = (r["band"] ?? "").lowercased()
+            if (r["band"] ?? "").isEmpty, let f = Double(r["freq"] ?? "") { r["band"] = UDPParser.band(for: f) }
+            guard !(r["call"] ?? "").isEmpty, !(r["qso_date"] ?? "").isEmpty else { continue }
+            let k = QSOKey.key(r)
+            guard !have.contains(k) else { continue }
+            have.insert(k)
+            udp.append(r)
+            added.append(r)
+        }
+        guard !added.isEmpty else { return }
+        for r in added {
+            addLog(String(format: L("log.udpQSO"), (r["call"] ?? "").uppercased(), r["band"] ?? "", (r["mode"] ?? "").uppercased()))
+        }
+        rebuild()
+        save()
+        if settings.autoMode {
+            Task { await self.runAutoCycle() }
+        }
     }
 
     func testQRZ() async {
@@ -302,7 +432,7 @@ final class Store: ObservableObject {
     }
 
     private func writeBack(_ qs: [QSO], via: String) async {
-        for q in qs {
+        for q in qs where !(q.fields["app_qrzlog_logid"] ?? "").isEmpty {   // only QRZ logbook records
             do {
                 let qrz = self.qrz, key = settings.qrzApiKey, fields = q.fields
                 // Unstructured task: not cancelled if the automatic cycle restarts.

@@ -42,6 +42,19 @@ type Settings struct {
 	EmailSubject string `json:"emailSubject"`
 	EmailBody    string `json:"emailBody"`
 
+	SrcQRZ       bool   `json:"srcQRZ"`
+	SrcLoTW      bool   `json:"srcLoTW"`
+	LoTWUser     string `json:"lotwUser"`
+	LoTWPassword string `json:"-"`
+	SrcEQSL      bool   `json:"srcEQSL"`
+	EQSLUser     string `json:"eqslUser"`
+	EQSLPassword string `json:"-"`
+	EQSLNick     string `json:"eqslNick"`
+	SrcFile      bool   `json:"srcFile"`
+	FilePath     string `json:"filePath"`
+	SrcUDP       bool   `json:"srcUDP"`
+	UDPPort      int    `json:"udpPort"`
+
 	AutoMode     bool   `json:"autoMode"`
 	AutoInterval int    `json:"autoInterval"`
 	AutoSince    string `json:"autoSince"` // YYYY-MM-DD
@@ -52,6 +65,8 @@ type secrets struct {
 	QRZApiKey    string `json:"qrzApiKey"`
 	QRZPassword  string `json:"qrzPassword"`
 	SMTPPassword string `json:"smtpPassword"`
+	LoTWPassword string `json:"lotwPassword"`
+	EQSLPassword string `json:"eqslPassword"`
 }
 
 const defaultBody = `Dear {NAME},
@@ -84,6 +99,7 @@ func defaultSettings() Settings {
 		SMTPHost:    "smtp.gmail.com", SMTPPort: 465, SMTPSecurity: "ssl",
 		EmailSubject: "QSL {MYCALL} - {CALL}",
 		EmailBody:    defaultBody,
+		SrcQRZ:       true, LoTWUser: "IU6CWS", EQSLUser: "IU6CWS", UDPPort: 2333,
 		AutoInterval: 15,
 		AutoSince:    time.Now().Format("2006-01-02"),
 		AutoMax:      20,
@@ -119,6 +135,7 @@ func loadSettings(dir string) *SettingsStore {
 			var sec secrets
 			if json.Unmarshal(plain, &sec) == nil {
 				st.s.QRZApiKey, st.s.QRZPassword, st.s.SMTPPassword = sec.QRZApiKey, sec.QRZPassword, sec.SMTPPassword
+				st.s.LoTWPassword, st.s.EQSLPassword = sec.LoTWPassword, sec.EQSLPassword
 			}
 		}
 	}
@@ -139,7 +156,7 @@ func (st *SettingsStore) Set(s Settings) error {
 	if err := os.WriteFile(filepath.Join(st.dir, "settings.json"), data, 0o600); err != nil {
 		return err
 	}
-	sec, _ := json.Marshal(secrets{s.QRZApiKey, s.QRZPassword, s.SMTPPassword})
+	sec, _ := json.Marshal(secrets{s.QRZApiKey, s.QRZPassword, s.SMTPPassword, s.LoTWPassword, s.EQSLPassword})
 	enc, err := protect(sec)
 	if err != nil {
 		return err
