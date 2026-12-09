@@ -94,7 +94,7 @@ func defaultSettings() Settings {
 		Slogan:      "",
 		Tagline:     "HF • DX • FRIENDSHIP • WORLDWIDE",
 		AccentHex:   "#8B1E1E",
-		UseFront:    false,
+		UseFront:    true,
 		FromName:    "",
 		SMTPHost:    "smtp.gmail.com", SMTPPort: 465, SMTPSecurity: "ssl",
 		EmailSubject: "QSL {MYCALL} - {CALL}",

@@ -145,13 +145,14 @@ final class AppSettings: ObservableObject {
         autoMax = Self.int("autoMax", 20)
     }
 
-    /// Front illustration: a copy saved earlier in Application Support, if any; otherwise none
-    /// (the user chooses their own image in Settings).
+    /// Front illustration: a copy saved earlier in Application Support, else the classic QSL front in the app bundle.
     static func defaultFrontPath() -> String {
         let fm = FileManager.default
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("QSLManager/QSL_Fronte_IU6CWS.png").path
-        return fm.fileExists(atPath: support) ? support : ""
+        if fm.fileExists(atPath: support) { return support }
+        let bundled = Bundle.main.resourceURL?.appendingPathComponent("QSL_Front_Classic.png").path ?? ""
+        return !bundled.isEmpty && fm.fileExists(atPath: bundled) ? bundled : ""
     }
 
     var smtpConfigured: Bool { !smtpHost.isEmpty && !smtpUser.isEmpty && !smtpPassword.isEmpty && !fromEmail.isEmpty }
