@@ -90,11 +90,11 @@ final class AppSettings: ObservableObject {
         honorQRZSent = Self.bool("honorQRZSent", true)
 
         qrzApiKey = Keychain.get("qrzApiKey")
-        qrzUser = Self.str("qrzUser", "IU6CWS")
+        qrzUser = Self.str("qrzUser", "")
         qrzPassword = Keychain.get("qrzPassword")
         writeBackQRZ = Self.bool("writeBackQRZ", false)
 
-        myCall = Self.str("myCall", "IU6CWS")
+        myCall = Self.str("myCall", "")
         opName = Self.str("opName", "")
         qthLine = Self.str("qthLine", "")
         locatorLine = Self.str("locatorLine", "")
@@ -127,10 +127,10 @@ final class AppSettings: ObservableObject {
         srcMLDX = Self.bool("srcMLDX", false)
         mldxPath = Self.str("mldxPath", MacLoggerDX.defaultPath)
         srcLoTW = Self.bool("srcLoTW", false)
-        lotwUser = Self.str("lotwUser", "IU6CWS")
+        lotwUser = Self.str("lotwUser", "")
         lotwPassword = Keychain.get("lotwPassword")
         srcEQSL = Self.bool("srcEQSL", false)
-        eqslUser = Self.str("eqslUser", "IU6CWS")
+        eqslUser = Self.str("eqslUser", "")
         eqslPassword = Keychain.get("eqslPassword")
         eqslNick = Self.str("eqslNick", "")
         srcFile = Self.bool("srcFile", false)
@@ -145,17 +145,13 @@ final class AppSettings: ObservableObject {
         autoMax = Self.int("autoMax", 20)
     }
 
-    /// Front illustration: copy saved in Application Support, else the one in the project folder.
+    /// Front illustration: a copy saved earlier in Application Support, if any; otherwise none
+    /// (the user chooses their own image in Settings).
     static func defaultFrontPath() -> String {
         let fm = FileManager.default
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("QSLManager/QSL_Fronte_IU6CWS.png").path
-        if fm.fileExists(atPath: support) { return support }
-        let candidates = [
-            Bundle.main.resourceURL?.appendingPathComponent("QSL_Fronte_IU6CWS.png").path ?? "",
-            "/path/to/QSL_Fronte_IU6CWS.png",
-        ]
-        return candidates.first { !$0.isEmpty && fm.fileExists(atPath: $0) } ?? ""
+        return fm.fileExists(atPath: support) ? support : ""
     }
 
     var smtpConfigured: Bool { !smtpHost.isEmpty && !smtpUser.isEmpty && !smtpPassword.isEmpty && !fromEmail.isEmpty }

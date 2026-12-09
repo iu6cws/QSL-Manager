@@ -8,7 +8,7 @@ Interface in Italian and English.
 - Downloads the whole QRZ.com logbook through the Logbook API (API key).
 - QSL status for every QSO: *to send*, *sent by e-mail*, *printed / bureau*, *already sent (QSL_SENT=Y in QRZ)*, *ignored*.
 - E-mail lookup with the QRZ XML service (an XML subscription is needed for e-mail addresses), or from the `EMAIL` field of the log.
-- Two-sided QSL: your illustration as the **front** (`Resources/QSL_Fronte_IU6CWS.png`) and a **vintage-style back** (parchment, dark-red callsign, handwritten 73) with the QSO data. Both are attached to e-mails; printing puts fronts and backs on alternate sheets for double-sided printing.
+- Two-sided QSL: your own illustration as the **front** (chosen in Settings) and a **vintage-style back** (parchment, dark-red callsign, handwritten 73) with the QSO data. Both are attached to e-mails; printing puts fronts and backs on alternate sheets for double-sided printing.
 - Card generated from your station data: callsign, QTH, locator, zones, rig, antennas, signature, colour, optional background image and photo. Up to 4 QSOs per card; PSE/TNX QSL ticked automatically from the QRZ/LoTW confirmation.
 - E-mail sending:
   - **Mail app** – opens a ready message with the JPEG card attached;

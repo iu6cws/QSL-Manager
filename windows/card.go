@@ -38,7 +38,7 @@ var fontSansSemi []byte
 //go:embed fonts/FiraSans-Bold.ttf
 var fontSansBold []byte
 
-//go:embed assets/QSL_Fronte_IU6CWS.png
+//go:embed assets/front_placeholder.png
 var defaultFrontPNG []byte
 
 const (
@@ -308,7 +308,7 @@ func renderBack(cd CardData) image.Image {
 	return dc.Image()
 }
 
-// frontImage returns the front illustration (user file or the built-in one).
+// frontImage returns the front illustration (user file or a neutral placeholder).
 func frontImage(dir string) image.Image {
 	if data, err := os.ReadFile(filepath.Join(dir, "front.png")); err == nil {
 		if img, _, err := image.Decode(bytes.NewReader(data)); err == nil {
