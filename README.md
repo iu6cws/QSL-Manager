@@ -10,7 +10,7 @@ Available as a native **macOS app (Apple Silicon, SwiftUI)** and as a **Windows 
 
 ![Log sources](docs/windows-sources.png)
 
-| QSL front (your illustration) | QSL back (generated with the QSO data) |
+| QSL front (classic, or your own illustration) | QSL back (generated with the QSO data) |
 |---|---|
 | ![front](docs/qsl-front.jpg) | ![back](docs/qsl-back.jpg) |
 
