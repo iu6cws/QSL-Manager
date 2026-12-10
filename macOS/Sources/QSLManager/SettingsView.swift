@@ -271,6 +271,31 @@ struct SettingsView: View {
         .frame(height: 640)
     }
 
+    // Day / month / year of "Only QSOs from", chosen from menus (no typing).
+    private var daysInSinceMonth: Int {
+        Calendar.current.range(of: .day, in: .month, for: settings.autoSince)?.count ?? 31
+    }
+
+    private func sinceBinding(_ part: Calendar.Component) -> Binding<Int> {
+        Binding(
+            get: { Calendar.current.component(part, from: settings.autoSince) },
+            set: { value in
+                let cal = Calendar.current
+                var c = cal.dateComponents([.year, .month, .day], from: settings.autoSince)
+                switch part {
+                case .year: c.year = value
+                case .month: c.month = value
+                default: c.day = value
+                }
+                // Clamp the day so e.g. 31 March -> February becomes 28/29 February.
+                var first = c; first.day = 1
+                if let f = cal.date(from: first), let n = cal.range(of: .day, in: .month, for: f)?.count {
+                    c.day = min(c.day ?? 1, n)
+                }
+                if let d = cal.date(from: c) { settings.autoSince = cal.startOfDay(for: d) }
+            })
+    }
+
     // MARK: Automatic
 
     private var auto: some View {
@@ -284,7 +309,23 @@ struct SettingsView: View {
                 Stepper(value: $settings.autoInterval, in: 5...240, step: 5) {
                     Text("\(L("set.autoInterval")): \(settings.autoInterval)")
                 }
-                DatePicker(L("set.autoSince"), selection: $settings.autoSince, displayedComponents: .date)
+                LabeledContent(L("set.autoSince")) {
+                    HStack(spacing: 6) {
+                        Picker("", selection: sinceBinding(.day)) {
+                            ForEach(1...daysInSinceMonth, id: \.self) { Text(String(format: "%02d", $0)).tag($0) }
+                        }.labelsHidden().frame(width: 64)
+                        Picker("", selection: sinceBinding(.month)) {
+                            ForEach(1...12, id: \.self) { m in
+                                Text(Calendar.current.monthSymbols[m - 1].capitalized).tag(m)
+                            }
+                        }.labelsHidden().frame(width: 120)
+                        Picker("", selection: sinceBinding(.year)) {
+                            ForEach(Array((1980...Calendar.current.component(.year, from: Date())).reversed()), id: \.self) {
+                                Text(String($0)).tag($0)
+                            }
+                        }.labelsHidden().frame(width: 80)
+                    }
+                }
                 Stepper(value: $settings.autoMax, in: 1...200) {
                     Text("\(L("set.autoMax")): \(settings.autoMax)")
                 }
