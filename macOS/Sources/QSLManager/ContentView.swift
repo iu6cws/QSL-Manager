@@ -239,7 +239,7 @@ struct ContentView: View {
 
             searchField
 
-            PillButton(title: L("act.auto"), symbol: "bolt.fill", color: Theme.auto, active: settings.autoMode) {
+            PillButton(title: L("act.auto"), symbol: "bolt.fill", color: Theme.auto, active: settings.autoMode, toggle: true) {
                 settings.autoMode.toggle(); store.restartAuto()
             }
 

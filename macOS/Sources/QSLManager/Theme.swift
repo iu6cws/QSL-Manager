@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 // MARK: - Palette
 
@@ -79,23 +80,24 @@ extension QSLStatus {
 
 // MARK: - Components
 
-/// Coloured pill button. `active` fills it with its colour (used for toggles like Automatic).
+/// Coloured pill button. `active` highlights it (busy sync, open menu, toggle on).
+/// `toggle` marks an on/off button (e.g. Automatic): when off it is drawn neutral grey.
 struct PillButton: View {
     let title: String?
     let symbol: String
     let color: Color
     var active = false
+    var toggle = false
     var spinning = false
     var help: String? = nil
     let action: () -> Void
 
-    @Environment(\.isEnabled) private var enabled
     @State private var hover = false
 
     var body: some View {
         Button(action: action) {
-            PillLabel(title: title, symbol: symbol, color: color, active: active, spinning: spinning, hover: hover)
-                .opacity(enabled ? 1 : 0.38)
+            PillLabel(title: title, symbol: symbol, color: color, active: active, toggle: toggle,
+                      spinning: spinning, hover: hover)
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
@@ -103,36 +105,76 @@ struct PillButton: View {
     }
 }
 
+/// High-contrast pill: solid, slightly darkened fill with white text and icon
+/// (contrast ≥ 4.5:1). Disabled pills are solid neutral grey with readable grey text
+/// instead of being faded out with opacity.
 struct PillLabel: View {
     let title: String?
     let symbol: String
     let color: Color
     var active = false
+    var toggle = false
     var spinning = false
     var hover = false
+
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.colorScheme) private var scheme
+
+    private static let neutral = Color(hex: "#5A5A60")
+
+    private var base: Color {
+        if !enabled { return scheme == .dark ? Color(hex: "#3A3A3E") : Color(hex: "#D6D6DA") }
+        if toggle && !active { return Self.neutral }
+        return color.darkened(active ? 0.24 : 0.32)
+    }
+
+    private var fill: Color { (enabled && hover) ? base.lightened(0.12) : base }
+
+    private var textColor: Color {
+        if !enabled { return scheme == .dark ? Color(hex: "#9A9AA0") : Color(hex: "#6E6E73") }
+        return .white
+    }
 
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(enabled && toggle && !active ? color : textColor)
                 .symbolEffect(.pulse, isActive: spinning)
             if let title {
-                Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                Text(title).font(.system(size: 12, weight: .bold)).lineLimit(1)
+                    .foregroundStyle(textColor)
             }
         }
         .padding(.horizontal, title == nil ? 9 : 12)
         .padding(.vertical, 7)
-        .foregroundStyle(active ? Color.white : color)
         .background(
-            Capsule().fill(active
-                           ? AnyShapeStyle(LinearGradient(colors: [color, color.opacity(0.75)], startPoint: .top, endPoint: .bottom))
-                           : AnyShapeStyle(color.opacity(hover ? 0.24 : 0.14)))
+            Capsule().fill(LinearGradient(colors: [fill.lightened(0.06), fill.darkened(0.06)],
+                                          startPoint: .top, endPoint: .bottom))
         )
-        .overlay(Capsule().strokeBorder(color.opacity(active ? 0.9 : 0.35), lineWidth: 1))
-        .shadow(color: active ? color.opacity(0.55) : .clear, radius: 7)
+        .overlay(
+            Capsule().strokeBorder(active && enabled ? Color.white.opacity(0.9)
+                                   : Color.black.opacity(enabled ? 0.25 : 0.12),
+                                   lineWidth: active && enabled ? 1.5 : 1)
+        )
+        .shadow(color: enabled ? (active ? color.opacity(0.6) : .black.opacity(0.18)) : .clear,
+                radius: active ? 7 : 1.5, y: active ? 0 : 1)
         .contentShape(Capsule())
         .animation(.easeOut(duration: 0.15), value: hover)
         .animation(.easeOut(duration: 0.2), value: active)
+    }
+}
+
+extension Color {
+    /// Mix with black by `amount` (0…1).
+    func darkened(_ amount: CGFloat) -> Color { mixed(with: .black, amount) }
+    /// Mix with white by `amount` (0…1).
+    func lightened(_ amount: CGFloat) -> Color { mixed(with: .white, amount) }
+
+    private func mixed(with other: NSColor, _ amount: CGFloat) -> Color {
+        guard let c = NSColor(self).usingColorSpace(.sRGB),
+              let m = c.blended(withFraction: amount, of: other) else { return self }
+        return Color(nsColor: m)
     }
 }
 
@@ -149,10 +191,7 @@ struct PillMenu<Content: View>: View {
 
     var body: some View {
         Button { open.toggle() } label: {
-            HStack(spacing: 4) {
-                PillLabel(title: title, symbol: symbol, color: color, active: open, hover: hover)
-            }
-            .opacity(enabled ? 1 : 0.38)
+            PillLabel(title: title, symbol: symbol, color: color, active: open, hover: hover)
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
