@@ -67,3 +67,8 @@ Data is kept in `%APPDATA%\QSLManager`.
 - Fonts used for the Windows card renderer: Arvo, Great Vibes, Courier Prime, Crimson Text, Fira Sans — SIL Open Font License (see `windows/fonts`).
 
 73 de IU6CWS
+## Support
+If you find this software useful, you can support its open-source development with a voluntary tip (no goods or services are provided in exchange):
+
+[![Support IU6CWS on Ko-fi](https://shields.io)](https://ko-fi.com/iu6cws)
+
