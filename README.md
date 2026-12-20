@@ -76,8 +76,12 @@ Data is kept in `%APPDATA%\QSLManager`.
 - Fonts used for the Windows card renderer: Arvo, Great Vibes, Courier Prime, Crimson Text, Fira Sans — SIL Open Font License (see `windows/fonts`).
 
 73 de IU6CWS
+
+## License
+PolyForm Noncommercial 1.0.0 – free for personal, amateur radio and other non-commercial use; commercial use only with the author's written permission. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
+
 ## Support
-If you find this software useful, you can support its open-source development with a voluntary tip (no goods or services are provided in exchange):
+If you find this software useful, you can support its development with a voluntary tip (no goods or services are provided in exchange):
 
 [![Buy me a Coffee at ko-fi.com](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/iu6cws)
 
