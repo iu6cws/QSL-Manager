@@ -33,7 +33,9 @@ final class AppSettings: ObservableObject {
     @Published var bgImagePath: String { didSet { Self.d.set(bgImagePath, forKey: "bgImagePath") } }
     @Published var bgVeil: Double { didSet { Self.d.set(bgVeil, forKey: "bgVeil") } }
     @Published var photoPath: String { didSet { Self.d.set(photoPath, forKey: "photoPath") } }
-    @Published var cardStyle: String { didSet { Self.d.set(cardStyle, forKey: "cardStyle") } }   // "vintage" | "modern"
+    @Published var cardStyle: String { didSet { Self.d.set(cardStyle, forKey: "cardStyle") } }   // "vintage" | "modern" | "dx" | "xmas"
+    @Published var checkUpdates: Bool { didSet { Self.d.set(checkUpdates, forKey: "checkUpdates") } }
+    @Published var flagCountry: String { didSet { Self.d.set(flagCountry, forKey: "flagCountry") } }   // "" auto | ISO code | "none"
     @Published var frontImagePath: String { didSet { Self.d.set(frontImagePath, forKey: "frontImagePath") } }
     @Published var headerLine: String { didSet { Self.d.set(headerLine, forKey: "headerLine") } }
     @Published var slogan: String { didSet { Self.d.set(slogan, forKey: "slogan") } }
@@ -107,6 +109,8 @@ final class AppSettings: ObservableObject {
         bgVeil = Self.dbl("bgVeil", 0.55)
         photoPath = Self.str("photoPath", "")
         cardStyle = Self.str("cardStyle", "vintage")
+        flagCountry = Self.str("flagCountry", "")
+        checkUpdates = Self.bool("checkUpdates", true)
         frontImagePath = Self.str("frontImagePath", Self.defaultFrontPath())
         headerLine = Self.str("headerLine", "ITALIAN AMATEUR RADIO STATION")
         slogan = Self.str("slogan", "")

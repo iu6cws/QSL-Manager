@@ -111,7 +111,10 @@ func (sv *Server) status(w http.ResponseWriter, r *http.Request) {
 		"lastSync": st.lastSync, "nextAuto": st.nextAuto, "log": lg,
 		"auto": s.AutoMode, "autoInterval": max(5, s.AutoInterval), "lang": s.Language,
 		"myCall": s.MyCall, "accent": s.AccentHex, "useFront": s.UseFront, "smtpOK": s.SMTPConfigured(),
-		"hasKey": s.QRZApiKey != "",
+		"hasKey": s.QRZApiKey != "", "appVersion": appVersion,
+	}
+	if st.update.Version != "" {
+		out["update"] = st.update
 	}
 	st.mu.RUnlock()
 	writeJSON(w, out)
@@ -177,6 +180,9 @@ type actionReq struct {
 	On     bool     `json:"on"`
 	Force  bool     `json:"force"`
 }
+
+// kofiURL is the "Buy me a Coffee" page (voluntary tips for IU6CWS).
+const kofiURL = "https://ko-fi.com/iu6cws"
 
 func (sv *Server) action(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
@@ -249,6 +255,18 @@ func (sv *Server) action(w http.ResponseWriter, r *http.Request) {
 		st.mu.Unlock()
 	case "runAuto":
 		st.KickAuto()
+	case "kofi":
+		openFile(kofiURL)
+	case "checkUpdate":
+		go st.checkUpdate(true)
+	case "openUpdate":
+		st.mu.RLock()
+		u := st.update.URL
+		st.mu.RUnlock()
+		if !strings.HasPrefix(u, releasesPage) {
+			u = releasesPage
+		}
+		openFile(u)
 	case "quit":
 		go func() { time.Sleep(300 * time.Millisecond); close(sv.quit) }()
 	default:
@@ -290,7 +308,7 @@ func (sv *Server) card(w http.ResponseWriter, r *http.Request) {
 
 func (sv *Server) front(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "image/jpeg")
-	w.Write(encodeJPEG(renderFront(frontImage(sv.st.dir))))
+	w.Write(encodeJPEG(renderFront(frontFor(sv.st.dir, sv.cfg.Get()))))
 }
 
 func (sv *Server) frontUpload(w http.ResponseWriter, r *http.Request) {
@@ -326,6 +344,8 @@ type settingsDTO struct {
 	HasQRZPass   bool    `json:"hasQrzPassword"`
 	HasSMTPPass  bool    `json:"hasSmtpPassword"`
 	CustomFront  bool    `json:"customFront"`
+	FlagAuto     string  `json:"flagAuto"` // country detected from the callsign
+	FlagList     any     `json:"flagList"`
 }
 
 func (sv *Server) settings(w http.ResponseWriter, r *http.Request) {
@@ -368,7 +388,7 @@ func (sv *Server) settings(w http.ResponseWriter, r *http.Request) {
 	}
 	s := sv.cfg.Get()
 	_, err := os.Stat(filepath.Join(sv.st.dir, "front.png"))
-	writeJSON(w, settingsDTO{Settings: s, HasApiKey: s.QRZApiKey != "", HasQRZPass: s.QRZPassword != "",
+	writeJSON(w, settingsDTO{Settings: s, FlagAuto: countryForCall(s.MyCall), FlagList: flagCountries, HasApiKey: s.QRZApiKey != "", HasQRZPass: s.QRZPassword != "",
 		HasSMTPPass: s.SMTPPassword != "", CustomFront: err == nil,
 		HasLoTWPass: s.LoTWPassword != "", HasEQSLPass: s.EQSLPassword != ""})
 }

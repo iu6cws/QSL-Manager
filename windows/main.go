@@ -40,6 +40,7 @@ func main() {
 	sv := &Server{st: st, cfg: cfg, quit: make(chan struct{})}
 	go st.autoLoop()
 	go st.udpLoop()
+	go st.updateLoop()
 	srv := &http.Server{Handler: sv.routes(), ReadHeaderTimeout: 10 * time.Second}
 	go srv.Serve(ln)
 

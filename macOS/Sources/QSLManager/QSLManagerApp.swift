@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        Task { @MainActor in Updater.shared.start() }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
@@ -52,7 +53,7 @@ func showAbout() {
         attributes: [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.tertiaryLabelColor, .paragraphStyle: center]))
     NSApp.orderFrontStandardAboutPanel(options: [
         .applicationName: "QSL Manager",
-        .applicationVersion: "1.2.0",
+        .applicationVersion: Updater.appVersion,
         .version: "",
         .credits: credits,
         NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© 2026 IU6CWS – Made with AI Claude",
@@ -78,6 +79,8 @@ struct QSLManagerApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button(L10n.lang == "it" ? "Informazioni su QSL Manager" : "About QSL Manager") { showAbout() }
+                Button(L("upd.menu")) { Task { await Updater.shared.check(manual: true) } }
+                Button("☕ Buy me a Coffee…") { NSWorkspace.shared.open(kofiURL) }
             }
             CommandGroup(before: .windowList) {
                 Button("QSL Manager") { AppDelegate.showMainWindow() }
