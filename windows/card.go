@@ -165,6 +165,9 @@ func renderBack(cd CardData) image.Image {
 	renderMu.Lock()
 	defer renderMu.Unlock()
 	s := cd.S
+	if th, ok := cardThemes[s.CardStyle]; ok {
+		return renderThemedBack(cd, th)
+	}
 	dc := gg.NewContext(int(cardW*scale), int(cardH*scale))
 	p := painter{dc}
 	red := hexColor(s.AccentHex, 1)
@@ -208,15 +211,12 @@ func renderBack(cd CardData) image.Image {
 	dc.Push()
 	dc.RotateAbout(gg.Radians(-2), p.u(qcx), p.u(68))
 	fx, fy := qcx-27, 52.0
-	for i, c := range []color.NRGBA{rgba(0, 0.55, 0.27, 1), rgba(0.97, 0.96, 0.93, 1), rgba(0.75, 0.13, 0.15, 1)} {
-		dc.SetColor(c)
-		dc.DrawRectangle(p.u(fx+float64(i)*18), p.u(fy), p.u(18), p.u(34))
-		dc.Fill()
+	if drawFlag(dc, flagCode(s), p.u(fx), p.u(fy), p.u(54), p.u(34)) {
+		dc.SetColor(rgba(0.17, 0.15, 0.13, 0.4))
+		dc.SetLineWidth(p.u(0.6))
+		dc.DrawRectangle(p.u(fx), p.u(fy), p.u(54), p.u(34))
+		dc.Stroke()
 	}
-	dc.SetColor(rgba(0.17, 0.15, 0.13, 0.4))
-	dc.SetLineWidth(p.u(0.6))
-	dc.DrawRectangle(p.u(fx), p.u(fy), p.u(54), p.u(34))
-	dc.Stroke()
 	dc.Pop()
 	p.centered("QTH", face(fontText, "text", 12), ink, qcx, 102)
 	p.centered(s.QTHLine, p.fit(s.QTHLine, fontText, "text", 13, 150), ink, qcx, 117)

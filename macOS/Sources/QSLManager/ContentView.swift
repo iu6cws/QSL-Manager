@@ -20,6 +20,7 @@ struct ContentView: View {
                 .navigationSplitViewColumnWidth(min: 220, ideal: 240)
         } detail: {
             VStack(spacing: 0) {
+                UpdateBanner()
                 actionBar
                 Divider()
                 HSplitView {
@@ -242,6 +243,8 @@ struct ContentView: View {
             PillButton(title: L("act.auto"), symbol: "bolt.fill", color: Theme.auto, active: settings.autoMode, toggle: true) {
                 settings.autoMode.toggle(); store.restartAuto()
             }
+
+            CoffeeButton()
 
             SettingsLink {
                 PillLabel(title: nil, symbol: "gearshape.fill", color: Theme.settings)

@@ -32,6 +32,9 @@ var logText = map[string][2]string{
 	"writeBack":     {"Logbook QRZ aggiornato per %s", "QRZ logbook updated for %s"},
 	"testSent":      {"Email di prova inviata a %s", "Test e-mail sent to %s"},
 	"qrzOK":         {"Connessione QRZ OK", "QRZ connection OK"},
+	"updAvail":      {"Nuova versione %s di QSL Manager disponibile su GitHub", "QSL Manager %s is available on GitHub"},
+	"updNone":       {"Nessun aggiornamento: la versione %s è la più recente", "No update: version %s is the latest"},
+	"updErr":        {"Controllo aggiornamenti non riuscito: %s", "Update check failed: %s"},
 	"pdf":           {"PDF con %d QSL pronto: %s", "PDF with %d QSLs ready: %s"},
 	"markedOld":     {"%d QSL fino a ieri segnate come inviate", "%d QSLs up to yesterday marked as sent"},
 	"loginHint":     {" – utente o password rifiutati. Con Gmail serve una “password per le app” di 16 lettere (myaccount.google.com/apppasswords).", " – user or password refused. Gmail needs a 16-letter “app password” (myaccount.google.com/apppasswords)."},
@@ -67,6 +70,7 @@ type Store struct {
 	nextAuto *time.Time
 	autoKick chan struct{}
 	opMu     sync.Mutex // one long operation at a time
+	update   UpdateInfo // newer release found on GitHub (empty if none)
 }
 
 func newStore(dir string, cfg *SettingsStore) *Store {
@@ -470,7 +474,7 @@ func (st *Store) attachments(qs []QSO) []Attachment {
 	s := st.cfg.Get()
 	var out []Attachment
 	if s.UseFront {
-		out = append(out, Attachment{Name: "QSL_" + s.MyCall + "_front.jpg", Data: encodeJPEG(renderFront(frontImage(st.dir))), Mime: "image/jpeg"})
+		out = append(out, Attachment{Name: "QSL_" + s.MyCall + "_front.jpg", Data: encodeJPEG(renderFront(frontFor(st.dir, s))), Mime: "image/jpeg"})
 	}
 	groups := cardGroups(qs)
 	for i, g := range groups {
@@ -595,7 +599,7 @@ func (st *Store) PDF(list []QSO, a4 bool) ([]byte, int, error) {
 	}
 	var front image.Image
 	if s.UseFront {
-		front = frontImage(st.dir)
+		front = frontFor(st.dir, s)
 	}
 	data, err := buildPDF(front, imgs, a4)
 	return data, len(groups), err

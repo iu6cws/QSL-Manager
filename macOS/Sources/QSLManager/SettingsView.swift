@@ -28,9 +28,15 @@ struct SettingsView: View {
                 Text("English").tag("en")
             }
             Toggle(L("set.honorQRZ"), isOn: $settings.honorQRZSent)
+            Toggle(L("upd.auto"), isOn: $settings.checkUpdates)
+            HStack {
+                Text("QSL Manager v\(Updater.appVersion)").foregroundStyle(.secondary)
+                Spacer()
+                Button(L("upd.checkNow")) { Task { await Updater.shared.check(manual: true) } }
+            }
         }
         .formStyle(.grouped)
-        .frame(height: 200)
+        .frame(height: 260)
     }
 
     // MARK: QRZ
@@ -153,11 +159,23 @@ struct SettingsView: View {
             Form {
                 Picker(L("set.style"), selection: $settings.cardStyle) {
                     Text(L("set.style.vintage")).tag("vintage")
+                    Text(L("set.style.dx")).tag("dx")
+                    Text(L("set.style.xmas")).tag("xmas")
                     Text(L("set.style.modern")).tag("modern")
                 }
-                imageRow(L("set.front"), path: $settings.frontImagePath)
-                Text(L("set.frontHelp")).font(.caption).foregroundStyle(.secondary)
+                if settings.cardStyle == "vintage" || settings.cardStyle == "modern" {
+                    imageRow(L("set.front"), path: $settings.frontImagePath)
+                    Text(L("set.frontHelp")).font(.caption).foregroundStyle(.secondary)
+                }
                 TextField(L("set.myCall"), text: $settings.myCall)
+                Picker(L("set.flag"), selection: $settings.flagCountry) {
+                    Text(L("set.flag.auto") + " – " + (Flags.country(forCall: settings.myCall).map { Flags.name($0) } ?? "?")).tag("")
+                    Text(L("set.flag.none")).tag("none")
+                    Divider()
+                    ForEach(Flags.countries.map { $0.code }, id: \.self) { code in
+                        Text(Flags.name(code)).tag(code)
+                    }
+                }
                 if settings.cardStyle != "modern" {
                     TextField(L("set.headerLine"), text: $settings.headerLine)
                     TextField(L("set.slogan"), text: $settings.slogan)

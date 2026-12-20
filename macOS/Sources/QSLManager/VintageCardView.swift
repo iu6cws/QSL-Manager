@@ -15,7 +15,7 @@ struct FrontView: View {
 }
 
 /// Back of the QSL in the style of the IU6CWS illustration:
-/// parchment paper, dark-red serif callsign, handwritten "73 de", Italian flag, ink table.
+/// parchment paper, dark-red serif callsign, handwritten "73 de", country flag, ink table.
 struct VintageCardView: View {
     let design: CardDesign
     let toCall: String
@@ -27,7 +27,7 @@ struct VintageCardView: View {
     private let paper = Color(red: 0.95, green: 0.92, blue: 0.86)
     private var red: Color { design.accent }
 
-    private func serif(_ size: CGFloat) -> Font { .custom("Rockwell-ExtraBold", size: size) }
+    private func serif(_ size: CGFloat) -> Font { Font(slabFont(size) as CTFont) }
     private func script(_ size: CGFloat) -> Font { .custom("SnellRoundhand-Bold", size: size) }
     private func text(_ size: CGFloat) -> Font { .custom("Georgia", size: size) }
     private func mono(_ size: CGFloat) -> Font { .custom("Courier-Bold", size: size) }
@@ -118,15 +118,16 @@ struct VintageCardView: View {
         }
     }
 
-    private var flag: some View {
-        HStack(spacing: 0) {
-            Color(red: 0.0, green: 0.55, blue: 0.27)
-            Color(red: 0.97, green: 0.96, blue: 0.93)
-            Color(red: 0.75, green: 0.13, blue: 0.15)
+    /// Flag of the operator's country (from the callsign, or chosen in the settings).
+    @ViewBuilder private var flag: some View {
+        if let code = design.flagCode {
+            FlagView(code: code)
+                .frame(width: 54, height: 34)
+                .overlay(Rectangle().stroke(ink.opacity(0.4), lineWidth: 0.6))
+                .rotationEffect(.degrees(-2))
+        } else {
+            Color.clear.frame(width: 54, height: 34)
         }
-        .frame(width: 54, height: 34)
-        .overlay(Rectangle().stroke(ink.opacity(0.4), lineWidth: 0.6))
-        .rotationEffect(.degrees(-2))
     }
 
     // MARK: Table

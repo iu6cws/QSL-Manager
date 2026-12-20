@@ -30,7 +30,9 @@ type Settings struct {
 	Slogan      string `json:"slogan"`
 	Tagline     string `json:"tagline"`
 	AccentHex   string `json:"accentHex"`
+	FlagCountry string `json:"flagCountry"` // "" auto (from callsign) | ISO code | "none"
 	UseFront    bool   `json:"useFront"`
+	CardStyle   string `json:"cardStyle"` // "vintage" | "dx" | "xmas"
 
 	FromName     string `json:"fromName"`
 	FromEmail    string `json:"fromEmail"`
@@ -59,6 +61,8 @@ type Settings struct {
 	AutoInterval int    `json:"autoInterval"`
 	AutoSince    string `json:"autoSince"` // YYYY-MM-DD
 	AutoMax      int    `json:"autoMax"`
+
+	CheckUpdates bool `json:"checkUpdates"`
 }
 
 type secrets struct {
@@ -95,6 +99,7 @@ func defaultSettings() Settings {
 		Tagline:     "HF • DX • FRIENDSHIP • WORLDWIDE",
 		AccentHex:   "#8B1E1E",
 		UseFront:    true,
+		CardStyle:   "vintage",
 		FromName:    "",
 		SMTPHost:    "smtp.gmail.com", SMTPPort: 465, SMTPSecurity: "ssl",
 		EmailSubject: "QSL {MYCALL} - {CALL}",
@@ -103,6 +108,7 @@ func defaultSettings() Settings {
 		AutoInterval: 15,
 		AutoSince:    time.Now().Format("2006-01-02"),
 		AutoMax:      20,
+		CheckUpdates: true,
 	}
 }
 

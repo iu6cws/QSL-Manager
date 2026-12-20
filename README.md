@@ -16,18 +16,26 @@ Available as a native **macOS app (Apple Silicon, SwiftUI)** and as a **Windows 
 |---|---|
 | ![front](docs/qsl-front.jpg) | ![back](docs/qsl-back.jpg) |
 
+**Card templates** — Classic, DX night and Christmas (front and back):
+
+![QSL templates](docs/qsl-templates.jpg)
+
 ## Features
 
 - **Log sources, also together** — **QRZ.com** logbook (API key, checked against the total QRZ reports), **MacLoggerDX** on macOS (reads its log directly, read-only, new QSOs appear within seconds), **LoTW** (all uploaded QSOs with confirmations), **eQSL.cc** (received eQSLs), a **local ADIF file** (e.g. exported from MacLoggerDX) and **UDP** in real time from **WSJT-X / JTDX** (“Logged ADIF”), **N1MM** (contact XML) and **Log4OM** or any program sending ADIF. Identical QSOs are joined (same call, date and band, time within ±2 minutes); LoTW/eQSL confirmations mark the QSO as confirmed; each QSO shows its sources.
 - **QSL status for every QSO** — *to send*, *no e-mail*, *sent by e-mail*, *printed / already sent*, *already sent in QRZ* (`QSL_SENT=Y`), *ignored*.
 - **E-mail lookup** through the QRZ XML service (XML subscription needed), or from the `EMAIL` field of the log.
-- **Two-sided QSL** — your own illustration on the front, a vintage back (parchment, dark-red callsign, handwritten “73 de…”, Italian flag, QSO table with RST received and sent, PSE/TNX QSL ticked automatically from the QRZ/LoTW confirmation). Up to 4 QSOs per card.
+- **Card templates** — *Classic* (your illustration + vintage back), *DX night* (starry sky, globe, tower and yagi) and *Christmas* (tree, gifts and snow); the DX and Christmas fronts are drawn with your callsign and QTH.
+- **Country flag from your callsign** — the flag on the card follows the ITU prefix of your callsign (78 countries, portable calls like `EA8/IU6CWS` handled), or choose it / hide it in the settings.
+- **Two-sided QSL** — your own illustration on the front, a vintage back (parchment, dark-red callsign, handwritten “73 de…”, country flag, QSO table with RST received and sent, PSE/TNX QSL ticked automatically from the QRZ/LoTW confirmation). Up to 4 QSOs per card.
 - **E-mail** — one message per station with front and back attached (JPEG), with a customizable subject and text (`{CALL} {NAME} {MYCALL} {OPNAME} {QSOS}`). SMTP with SSL (465) or STARTTLS (587); on macOS also through the Mail app.
 - **Print** — A4 landscape sheets with 4 cards (2×2) and cutting guides, or 14×9 cm card size; fronts and backs on alternate pages, backs mirrored for double-sided printing (flip on the short edge). PDF and image export.
 - **Automatic mode** — every N minutes: sync QRZ, find new QSOs from a chosen date, look up the e-mail and send the QSL (with a maximum per cycle). QSOs without e-mail stay in the *No e-mail* list, ready to print.
 - **Bulk marking** — “mark all QSOs up to yesterday as sent”, mark as sent / to send / ignored.
 - Optional **write-back to QRZ** (`QSL_SENT`, `QSL_SDATE`, `QSL_SENT_VIA`).
 - Passwords and API key stored safely (macOS Keychain / Windows DPAPI).
+- **Update notice** — at start and once a day the app checks the GitHub Releases and tells you when a new version is available (can be turned off in *Settings → General*).
+- **☕ Buy me a Coffee** button (Ko-fi) in the toolbar.
 
 ## Download
 
@@ -70,5 +78,5 @@ Data is kept in `%APPDATA%\QSLManager`.
 ## Support
 If you find this software useful, you can support its open-source development with a voluntary tip (no goods or services are provided in exchange):
 
-[![Support IU6CWS on Ko-fi](https://shields.io)](https://ko-fi.com/iu6cws)
+[![Buy me a Coffee at ko-fi.com](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/iu6cws)
 

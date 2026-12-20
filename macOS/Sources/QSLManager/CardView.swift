@@ -21,6 +21,8 @@ struct CardDesign {
     var header: String = ""
     var slogan: String = ""
     var tagline: String = ""
+    var style: String = "vintage"      // "vintage" | "modern" | "dx" | "xmas"
+    var flagCode: String? = nil
 
     private static var imageCache: [String: NSImage] = [:]
     private static func image(_ path: String) -> NSImage? {
@@ -31,13 +33,18 @@ struct CardDesign {
         return i
     }
 
+    @MainActor
     static func from(_ s: AppSettings) -> CardDesign {
-        CardDesign(myCall: s.myCall, opName: s.opName, qthLine: s.qthLine, locatorLine: s.locatorLine,
+        var d = CardDesign(myCall: s.myCall, opName: s.opName, qthLine: s.qthLine, locatorLine: s.locatorLine,
                    zonesLine: s.zonesLine, stationLine: s.stationLine, antennaLine: s.antennaLine,
                    footer: s.footer, accent: Color(hex: s.accentHex), background: image(s.bgImagePath),
                    veil: s.bgVeil, photo: image(s.photoPath),
                    vintage: s.cardStyle != "modern", front: image(s.frontImagePath),
                    header: s.headerLine, slogan: s.slogan, tagline: s.tagline)
+        d.style = s.cardStyle
+        d.flagCode = Flags.code(setting: s.flagCountry, call: s.myCall)
+        if let front = TemplateFront.image(for: d) { d.front = front }   // dx / xmas draw their own front
+        return d
     }
 }
 
@@ -53,7 +60,9 @@ struct CardView: View {
     private let ink = Color(red: 0.10, green: 0.11, blue: 0.13)
 
     var body: some View {
-        if design.vintage {
+        if let theme = CardTheme.all[design.style] {
+            ThemedCardView(design: design, theme: theme, toCall: toCall, toName: toName, qsos: qsos, confirmed: confirmed)
+        } else if design.vintage {
             VintageCardView(design: design, toCall: toCall, toName: toName, qsos: qsos, confirmed: confirmed)
         } else {
             modernBody

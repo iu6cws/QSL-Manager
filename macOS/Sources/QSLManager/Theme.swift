@@ -249,3 +249,30 @@ struct Chip: View {
         .overlay(Capsule().strokeBorder(color.opacity(0.4), lineWidth: 0.8))
     }
 }
+
+/// "Buy me a Coffee" button: Ko-fi yellow pill that opens the IU6CWS tip page.
+let kofiURL = URL(string: "https://ko-fi.com/iu6cws")!
+
+struct CoffeeButton: View {
+    @State private var hover = false
+
+    var body: some View {
+        Button { NSWorkspace.shared.open(kofiURL) } label: {
+            HStack(spacing: 6) {
+                Text("☕").font(.system(size: 13))
+                Text("Buy me a Coffee").font(.system(size: 12, weight: .bold))
+            }
+            .foregroundStyle(.black)
+            .padding(.horizontal, 13)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(Color(hex: hover ? "#FFE94D" : "#FFDD00")))
+            .shadow(color: Color(hex: "#FFDD00").opacity(hover ? 0.5 : 0), radius: 6)
+            .offset(y: hover ? -1 : 0)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .animation(.easeOut(duration: 0.15), value: hover)
+        .help(L("act.coffee"))
+    }
+}
