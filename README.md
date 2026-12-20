@@ -1,6 +1,7 @@
 # QSL Manager — macOS & Windows
 
-▶️ **Video:** [QSL Manager on YouTube](https://youtu.be/64KP2is0HLg)
+▶️ **Video:** [QSL Manager on YouTube](https://youtu.be/64KP2is0HLg)  
+🆕 **What's new in 1.3:** [QSL Manager 1.3 on YouTube](https://youtu.be/okbDIsMrBxA)
 
 **QSL Manager** syncs your **QRZ.com logbook**, builds **two-sided QSL cards** and sends them by **e-mail** or **prints** them, while keeping track of who has already received your QSL and who is still waiting for one — in **manual** or **automatic** mode.
 
